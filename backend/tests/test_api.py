@@ -6,6 +6,8 @@ folder=tempfile.TemporaryDirectory()
 os.environ['DATABASE_URL']='sqlite:///'+str(Path(folder.name)/'test.db')
 os.environ['JWT_SECRET']='test-key-not-for-deployment-1234567890'
 from app.main import app
+from app.migrate import migrate
+migrate()  # isolated temporary SQLite database only
 
 class TestAPI(unittest.TestCase):
     def test_workflow(self):

@@ -7,3 +7,9 @@ Use official shadcn New York components as distributed. Do not create substitute
 
 ## Approved architecture (v0.5)
 The v0.4 visual language is frozen. Build incrementally. Career Vault uses category-specific schemas and relational detail tables with shared career entry IDs, separate profile/skill entities, UTC audit timestamps and YYYY-MM career dates. Use Alembic, not create_all(), and preserve all existing user data. Validate cross-user references. Do not edit generated compatibility blocks directly; typed services regenerate them in the same transaction. Keep /auth, /blocks, /capsules and /resumes compatible until their dedicated release. Do not infer missing data during conversion. Use TanStack Query for new server state, React Hook Form and Zod for typed forms, Pydantic as authoritative validation. Keep v0.6 capsules/settings and v0.7 React PDF/dnd-kit outside v0.5. No custom UI primitives. Docker Compose remains the default startup path. Verify real builds and tests; never claim unexecuted checks passed.
+
+## SaaS foundation v0.6
+Preserve the visual baseline and progressive disclosure. Use React/Vite, FastAPI, SQLAlchemy, Neon and Clerk. Never migrate Postgres at startup; do not execute PostgreSQL DDL until the exact schema is approved. Legacy SQLite auth is local development only. No new services or paid dependencies without approval. See docs/ for current scope.
+
+## v0.6.1 update
+Use the consolidated source, not overlay scripts. Preserve the existing UI and shadcn primitives; prioritize editing performance, whitespace, and progressive disclosure. Backend pricing is a read-only server catalog; no paid grant, feature gating, persistent subscriptions or external billing until approved. No production DDL or automatic migrations. Do not claim full builds or provider integration without actual verification.

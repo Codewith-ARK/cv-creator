@@ -7,17 +7,21 @@ from pydantic import BaseModel, Field, EmailStr
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from .models import Base, engine, Session, User, Item
-from .migrate import migrate
 from .modules.career.router import router as career_router
 from .modules.career.models import LegacyLink
-from .auth import hash_password, verify, token, current_user
+from .auth import hash_password, verify, token, current_user, require_legacy
+from .db_config import auth_mode
+from .clerk_session import router as clerk_router
+from .modules.billing.router import router as billing_router
 
 @asynccontextmanager
 async def lifespan(app):
-    migrate()
+    mode = auth_mode(engine)  # Validate configuration only; no migrations or DDL.
+    if mode == "clerk" and "*" in [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",")]:
+        raise RuntimeError("Wildcard CORS is not permitted in Clerk mode")
     yield
-app = FastAPI(title='Capsule API', version='0.5.0', lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(','), allow_origin_regex=r'chrome-extension://[a-p]{32}', allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'])
+app = FastAPI(title='Capsule API', version='0.6.1', lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()], allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'])
 class Credentials(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8,max_length=128)
@@ -33,6 +37,7 @@ Kind = Literal['blocks','capsules','resumes']
 def health(): return {'status':'ok'}
 @app.post('/auth/register', status_code=201)
 def register(data: Credentials):
+    require_legacy()
     with Session() as db:
         u=User(email=data.email.lower(), password=hash_password(data.password)); db.add(u)
         try: db.commit()
@@ -40,6 +45,7 @@ def register(data: Credentials):
         return {'access_token':token(u.id),'token_type':'bearer'}
 @app.post('/auth/login')
 def login(data: Credentials):
+    require_legacy()
     with Session() as db:
         u=db.scalar(select(User).where(User.email==data.email.lower()))
         if not u or not verify(data.password,u.password): raise HTTPException(401,'Invalid email or password')
@@ -60,6 +66,8 @@ def validate(db,kind,data,uid):
         for id in value.block_ids: owned(db,'blocks',id,uid)
     return value.model_dump()
 app.include_router(career_router)
+app.include_router(clerk_router)
+app.include_router(billing_router)
 @app.get('/{kind}')
 def items(kind:Kind,uid=Depends(current_user)):
     with Session() as db: return [serialize(r) for r in db.scalars(select(Item).where(Item.kind==kind,Item.user_id==uid).order_by(Item.id))]

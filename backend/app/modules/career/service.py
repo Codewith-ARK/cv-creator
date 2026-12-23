@@ -51,6 +51,32 @@ def entry_data(db,e):
     d=row_dict(db.get(DETAILS[e.type],e.id)); d.pop('entry_id');d['skill_ids']=list(db.scalars(select(EntrySkill.skill_id).where(EntrySkill.entry_id==e.id)))
     return {'id':e.id,'type':e.type,'created_at':e.created_at,'updated_at':e.updated_at,'archived_at':e.archived_at,**d}
 
+def entries_data(db, entries):
+    """Batch detail and skill lookup; query count depends on types, not row count."""
+    entries = list(entries)
+    if not entries:
+        return []
+    ids_by_type = {}
+    for entry in entries:
+        ids_by_type.setdefault(entry.type, []).append(entry.id)
+    details = {}
+    for resource, ids in ids_by_type.items():
+        model = DETAILS[resource]
+        for detail in db.scalars(select(model).where(model.entry_id.in_(ids))):
+            details[detail.entry_id] = row_dict(detail)
+    skill_ids = {}
+    for link in db.scalars(select(EntrySkill).where(EntrySkill.entry_id.in_([e.id for e in entries])).order_by(EntrySkill.skill_id)):
+        skill_ids.setdefault(link.entry_id, []).append(link.skill_id)
+    result = []
+    for entry in entries:
+        data = details[entry.id].copy()
+        data.pop('entry_id')
+        result.append({'id': entry.id, 'type': entry.type, 'created_at': entry.created_at,
+                       'updated_at': entry.updated_at, 'archived_at': entry.archived_at,
+                       **data, 'skill_ids': skill_ids.get(entry.id, [])})
+    return result
+
+
 def save_entry(db,uid,resource,data,e=None):
     d=parse(TYPES[resource],data); legacy=d.pop('legacy_id'); skills=d.pop('skill_ids')
     for sid in skills:
