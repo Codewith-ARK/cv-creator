@@ -5,3 +5,8 @@ __pycache__/
 *.db
 .jwt-secret
 .env
+.env.*
+!.env.example
+dist/
+*.db-*
+*.db.*-backup

@@ -10,11 +10,11 @@ from .models import Entry, DETAILS, CareerProfile, ProfileLink, SkillGroup, Skil
 from .schemas import TYPES, Profile, Link, Group, Skill
 
 router=APIRouter(prefix='/api/v1',tags=['Career Vault'])
-from .service import parse, row_dict, owned, sync, commit, text, render, entry_data, save_entry
+from .service import parse, row_dict, owned, sync, commit, text, render, entry_data, entries_data, save_entry
 
 @router.get('/career/entries')
 def overview(uid=Depends(current_user)):
-    with Session() as db:return [entry_data(db,e) for e in db.scalars(select(Entry).where(Entry.user_id==uid,Entry.archived_at.is_(None)))]
+    with Session() as db:return entries_data(db, db.scalars(select(Entry).where(Entry.user_id==uid,Entry.archived_at.is_(None)).order_by(Entry.id)))
 @router.get('/career/legacy')
 def legacy(uid=Depends(current_user)):
     with Session() as db:return [{'id':b.id,**json.loads(b.payload)} for b in db.scalars(select(Item).where(Item.user_id==uid,Item.kind=='blocks',~Item.id.in_(select(LegacyLink.block_id))))]
@@ -36,12 +36,12 @@ def originals(uid=Depends(current_user)):
 
 @router.get('/career/archived')
 def archived(uid=Depends(current_user)):
-    with Session() as db:return [entry_data(db,e) for e in db.scalars(select(Entry).where(Entry.user_id==uid,Entry.archived_at.is_not(None)))]
+    with Session() as db:return entries_data(db, db.scalars(select(Entry).where(Entry.user_id==uid,Entry.archived_at.is_not(None)).order_by(Entry.id)))
 
 @router.get('/career/{resource}')
 def list_entries(resource:str,uid=Depends(current_user)):
     if resource not in TYPES:raise HTTPException(404)
-    with Session() as db:return [entry_data(db,e) for e in db.scalars(select(Entry).where(Entry.user_id==uid,Entry.type==resource,Entry.archived_at.is_(None)))]
+    with Session() as db:return entries_data(db, db.scalars(select(Entry).where(Entry.user_id==uid,Entry.type==resource,Entry.archived_at.is_(None)).order_by(Entry.id)))
 def get_entry(db,resource,id,uid):
     e=owned(db,Entry,id,uid)
     if e.type!=resource or e.archived_at:raise HTTPException(404)

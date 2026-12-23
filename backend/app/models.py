@@ -2,7 +2,8 @@ from sqlalchemy import create_engine, String, Text, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 import os
 
-engine = create_engine(os.getenv('DATABASE_URL', 'sqlite:///./capsule.db'), connect_args={'check_same_thread': False})
+from .db_config import build_engine
+engine = build_engine()
 Session = sessionmaker(engine)
 class Base(DeclarativeBase): pass
 class User(Base):
@@ -17,7 +18,4 @@ class Item(Base):
     kind: Mapped[str] = mapped_column(String(20))
     payload: Mapped[str] = mapped_column(Text)
 
-from sqlalchemy import event
-@event.listens_for(engine,'connect')
-def sqlite_foreign_keys(connection, _):
-    cursor=connection.cursor(); cursor.execute('PRAGMA foreign_keys=ON'); cursor.close()
+
