@@ -1,0 +1,15 @@
+from pathlib import Path
+import sqlite3
+from alembic.config import Config
+from alembic import command
+from sqlalchemy import inspect
+from .models import engine
+
+def migrate():
+    path=Path(engine.url.database or '')
+    if path.is_file() and 'alembic_version' not in inspect(engine).get_table_names():
+        backup=path.with_name(path.name+'.v04-backup')
+        if not backup.exists():
+            with sqlite3.connect(path) as source, sqlite3.connect(backup) as target: source.backup(target)
+    config=Config(str(Path(__file__).resolve().parents[1]/'alembic.ini'))
+    command.upgrade(config,'head')

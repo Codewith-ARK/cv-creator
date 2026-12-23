@@ -1,0 +1,14 @@
+services:
+  backend:
+    build: ./backend
+    ports: ['127.0.0.1:8000:8000']
+    environment:
+      DATABASE_URL: sqlite:////data/capsule.db
+      SECRET_FILE: /data/jwt-secret
+    volumes: [capsule-data:/data]
+  frontend:
+    build: ./frontend
+    ports: ['127.0.0.1:3000:3000']
+    depends_on: [backend]
+volumes:
+  capsule-data:

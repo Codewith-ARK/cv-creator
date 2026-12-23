@@ -1,0 +1,84 @@
+import json, os
+from typing import Literal
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, EmailStr
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from .models import Base, engine, Session, User, Item
+from .migrate import migrate
+from .modules.career.router import router as career_router
+from .modules.career.models import LegacyLink
+from .auth import hash_password, verify, token, current_user
+
+@asynccontextmanager
+async def lifespan(app):
+    migrate()
+    yield
+app = FastAPI(title='Capsule API', version='0.5.0', lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(','), allow_origin_regex=r'chrome-extension://[a-p]{32}', allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'])
+class Credentials(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8,max_length=128)
+class Block(BaseModel):
+    title: str = Field(min_length=1,max_length=200)
+    category: Literal['Personal','Experience','Education','Skills','Projects','Certifications','Answers','Languages']
+    content: str = Field(max_length=15000)
+class Collection(BaseModel):
+    title: str = Field(min_length=1,max_length=200)
+    block_ids: list[int] = Field(max_length=200)
+Kind = Literal['blocks','capsules','resumes']
+@app.get('/health')
+def health(): return {'status':'ok'}
+@app.post('/auth/register', status_code=201)
+def register(data: Credentials):
+    with Session() as db:
+        u=User(email=data.email.lower(), password=hash_password(data.password)); db.add(u)
+        try: db.commit()
+        except IntegrityError: raise HTTPException(409,'Email already registered')
+        return {'access_token':token(u.id),'token_type':'bearer'}
+@app.post('/auth/login')
+def login(data: Credentials):
+    with Session() as db:
+        u=db.scalar(select(User).where(User.email==data.email.lower()))
+        if not u or not verify(data.password,u.password): raise HTTPException(401,'Invalid email or password')
+        return {'access_token':token(u.id),'token_type':'bearer'}
+@app.get('/auth/me')
+def me(uid=Depends(current_user)):
+    with Session() as db: return {'email':db.get(User,uid).email}
+def serialize(row): return {'id':row.id,**json.loads(row.payload)}
+def owned(db,kind,id,uid):
+    row=db.scalar(select(Item).where(Item.id==id,Item.kind==kind,Item.user_id==uid))
+    if not row: raise HTTPException(404,'Item not found')
+    return row
+def validate(db,kind,data,uid):
+    try: value=(Block if kind=='blocks' else Collection).model_validate(data)
+    except ValueError: raise HTTPException(422,'Invalid item data')
+    if kind!='blocks':
+        if len(set(value.block_ids))!=len(value.block_ids): raise HTTPException(422,'Duplicate blocks')
+        for id in value.block_ids: owned(db,'blocks',id,uid)
+    return value.model_dump()
+app.include_router(career_router)
+@app.get('/{kind}')
+def items(kind:Kind,uid=Depends(current_user)):
+    with Session() as db: return [serialize(r) for r in db.scalars(select(Item).where(Item.kind==kind,Item.user_id==uid).order_by(Item.id))]
+@app.post('/{kind}',status_code=201)
+def create(kind:Kind,data:dict,uid=Depends(current_user)):
+    with Session() as db:
+        r=Item(kind=kind,user_id=uid,payload=json.dumps(validate(db,kind,data,uid))); db.add(r); db.commit(); return serialize(r)
+@app.put('/{kind}/{id}')
+def update(kind:Kind,id:int,data:dict,uid=Depends(current_user)):
+    with Session() as db:
+        r=owned(db,kind,id,uid)
+        if kind=='blocks' and db.get(LegacyLink,id): raise HTTPException(409,'Edit this record in Career Vault')
+        r.payload=json.dumps(validate(db,kind,data,uid)); db.commit(); return serialize(r)
+@app.delete('/{kind}/{id}')
+def delete(kind:Kind,id:int,uid=Depends(current_user)):
+    with Session() as db:
+        r=owned(db,kind,id,uid)
+        if kind=='blocks':
+            if db.get(LegacyLink,id): raise HTTPException(409,'Archive this record in Career Vault')
+            for c in db.scalars(select(Item).where(Item.user_id==uid,Item.kind.in_(['capsules','resumes']))):
+                if id in json.loads(c.payload)['block_ids']: raise HTTPException(409,'Remove this block from linked collections first.')
+        db.delete(r); db.commit(); return {'ok':True}
