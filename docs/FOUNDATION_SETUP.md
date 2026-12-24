@@ -1,3 +1,5 @@
+> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.2 Neon Auth deployment](DEPLOYMENT_V092.md). Database approval requirements still apply.
+
 # v0.6.1 setup
 
 This is a complete consolidated source archive. Extract into a separate directory and compare with your checkout before copying or committing. Back up local data and preserve the Compose project name. The `payload/` folder and `apply.py` are no longer needed. Never overwrite a local `.env` or remove a data volume.

@@ -1,0 +1,34 @@
+name: Deployment smoke check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      API_URL: ${{ vars.CAPSULE_API_URL }}
+      WEB_URL: ${{ vars.CAPSULE_WEB_URL }}
+    steps:
+      - name: Check public deployment endpoints (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${API_URL:?Set repository variable CAPSULE_API_URL}"
+          : "${WEB_URL:?Set repository variable CAPSULE_WEB_URL}"
+          for url in "$API_URL" "$WEB_URL"; do
+            [[ "$url" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo 'Use an exact HTTPS origin without a trailing slash.'; exit 1; }
+          done
+          failed=0
+          for route in /health /ready; do
+            status=$(curl -sS --max-time 25 -o /tmp/capsule-body -D /tmp/capsule-headers -w '%{http_code}' "$API_URL$route") || { echo "$route network failure"; failed=1; continue; }
+            echo "$route HTTP $status"
+            grep -i '^x-request-id:' /tmp/capsule-headers | tr -d '\r' || true
+            if ! [[ "$status" == 200 ]] || ! jq -e --arg expected "$([[ "$route" == /health ]] && echo ok || echo ready)" '.status == $expected' /tmp/capsule-body >/dev/null; then
+              echo '::error::API check failed; inspect matching Vercel runtime logs.'; failed=1
+            fi
+          done
+          status=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "$WEB_URL/") || status=000
+          echo "Frontend HTTP $status (HTML availability only; not a browser login test)"
+          [[ "$status" == 200 ]] || failed=1
+          exit "$failed"

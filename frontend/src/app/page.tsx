@@ -19,6 +19,7 @@ import {Badge} from '@/components/ui/badge';
 import {Card,CardHeader,CardTitle,CardDescription,CardContent,CardFooter} from '@/components/ui/card';
 import {CareerVault} from '@/features/career/vault';
 import {ThemeToggle} from '@/components/theme-toggle';
+import {monitoredFetch, requestReference} from '@/lib/diagnostics';
 const API=(import.meta.env.VITE_API_URL||'http://localhost:8000').replace(/\/$/,'');
 const categories=['Personal','Experience','Education','Skills','Projects','Certifications','Answers'];
 type Block={id:number;title:string;category:string;content:string};
@@ -38,9 +39,9 @@ export default function Home({managed}: {managed?: ManagedSession} = {}){
  async function api(path:string,method='GET',data?:unknown,auth=token){
    const access=managed?await managed.getToken():auth;
    if(managed&&!access)throw new Error('Session unavailable. Sign in again.');
-   const r=await fetch(API+path,{method,cache:'no-store',headers:{'Content-Type':'application/json',...(access?{Authorization:`Bearer ${access}`}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
+   const r=await monitoredFetch(API+path,{method,cache:'no-store',headers:{'Content-Type':'application/json',...(access?{Authorization:`Bearer ${access}`}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
    const j=await r.json().catch(()=>({detail:'API unavailable. Check the deployment.'}));
-   if(!r.ok){if(r.status===401&&auth&&!managed)logout();throw new Error(typeof j.detail==='string'?j.detail:Array.isArray(j.detail)?j.detail.map((x:{msg:string})=>x.msg).join('; '):'Check your input and try again.')}
+   if(!r.ok){if(r.status===401&&auth&&!managed)logout();throw new Error((typeof j.detail==='string'?j.detail:Array.isArray(j.detail)?j.detail.map((x:{msg:string})=>x.msg).join('; '):'Check your input and try again.')+(requestReference(r)?' Reference: '+requestReference(r):''))}
    return j;
  }
  async function load(){try{const [b,c,r,m]=await Promise.all([api('/blocks'),api('/capsules'),api('/resumes'),api('/auth/me')]);setBlocks(b);setCapsules(c);setResumes(r);setEmail(managed?.label||m.email||'Account')}catch(e){setError(String(e))}}

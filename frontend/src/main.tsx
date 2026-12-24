@@ -1,17 +1,28 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ClerkProvider } from '@clerk/react';
 import { ThemeProvider } from '@/components/theme-provider';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Home from '@/app/page';
-import { ClerkConnection } from '@/features/auth/clerk-connection';
+import { NeonConnection } from '@/features/auth/neon-connection';
+import { WorkspaceErrorBoundary } from '@/features/auth/error-boundary';
+import { report } from '@/lib/diagnostics';
 import './app/globals.css';
 
 const mode = import.meta.env.VITE_AUTH_MODE || 'legacy';
-const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const authUrl = import.meta.env.VITE_NEON_AUTH_URL;
+const local = ['localhost','127.0.0.1'].includes(window.location.hostname);
 function App() {
-  if (mode === 'legacy' && import.meta.env.DEV && ['localhost','127.0.0.1'].includes(window.location.hostname)) return <Home />;
-  if (mode === 'legacy' && import.meta.env.VITE_LOCAL_PREVIEW === 'true' && ['localhost','127.0.0.1'].includes(window.location.hostname)) return <Home />;
-  if (mode !== 'clerk' || !key || (!['localhost','127.0.0.1'].includes(window.location.hostname) && !import.meta.env.VITE_API_URL?.startsWith('https://'))) return <main className="mx-auto max-w-lg p-8">Configure Clerk authentication before using this build.</main>;
-  return <ClerkProvider publishableKey={key}><ClerkConnection /></ClerkProvider>;
+  if (mode === 'legacy' && local && (import.meta.env.DEV || import.meta.env.VITE_LOCAL_PREVIEW === 'true')) return <Home />;
+  const issues = [];
+  if (mode !== 'neon') issues.push('VITE_AUTH_MODE');
+  try { const u = new URL(authUrl || ''); if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash || !u.pathname.replace(/\/$/, '').endsWith('/auth')) throw new Error(); } catch { issues.push('VITE_NEON_AUTH_URL'); }
+  if (!local && !import.meta.env.VITE_API_URL?.startsWith('https://')) issues.push('VITE_API_URL');
+  if (issues.length) {
+    report('frontend_configuration_invalid', {code: issues.join(',')});
+    return <main className="grid min-h-svh place-items-center p-6"><Card className="w-full max-w-md"><CardHeader><CardTitle>Configuration incomplete</CardTitle><CardDescription>Authentication is unavailable. The deployment owner needs to check the following settings and rebuild.</CardDescription></CardHeader><CardContent className="grid gap-2"><ul className="list-disc pl-5 text-sm" role="alert">{issues.map(issue=><li key={issue}>{issue}</li>)}</ul><p className="text-xs text-muted-foreground">Reference: FRONTEND_CONFIG_INVALID</p></CardContent></Card></main>;
+  }
+  return <NeonConnection />;
 }
-createRoot(document.getElementById('root')!).render(<React.StrictMode><ThemeProvider><App /></ThemeProvider></React.StrictMode>);
+window.addEventListener('error', ()=>report('browser_error', {code:'BROWSER_ERROR'}));
+window.addEventListener('unhandledrejection', ()=>report('unhandled_rejection', {code:'PROMISE_REJECTED'}));
+createRoot(document.getElementById('root')!).render(<React.StrictMode><ThemeProvider><WorkspaceErrorBoundary><App /></WorkspaceErrorBoundary></ThemeProvider></React.StrictMode>);

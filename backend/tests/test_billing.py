@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 import jwt
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ed25519
 from fastapi.testclient import TestClient
 from sqlalchemy import event, inspect
 from test_api import app
@@ -37,28 +37,33 @@ class BillingTests(unittest.TestCase):
             self.assertEqual(c.post('/api/v1/billing/me', headers=headers, json={'plan_id': 'pro'}).status_code, 405)
             self.assertEqual(tables, set(inspect(engine).get_table_names()))
 
-    def test_clerk_signature_and_claims(self):
-        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        issuer = 'https://example.clerk.accounts.dev'
+    def test_neon_signature_and_claims(self):
+        key = ed25519.Ed25519PrivateKey.generate()
+        other = ed25519.Ed25519PrivateKey.generate()
+        issuer = 'https://auth.example.neon.tech'
+        base = issuer + '/neondb/auth'
         now = int(time.time())
-        claims = {'iss': issuer, 'azp': 'http://localhost:3000', 'sub': 'user_test',
-                  'sid': 'sess_test', 'iat': now, 'nbf': now-1, 'exp': now+60, 'sts': 'active'}
-        def signed(overrides=None, signing_key=key):
-            return jwt.encode({**claims, **(overrides or {})}, signing_key, algorithm='RS256', headers={'kid':'test-key'})
+        claims = {'iss': issuer, 'aud': issuer, 'sub': '8c5db8d9-53da-4c5d-8301-53f4084f440a',
+                  'iat': now, 'exp': now+60, 'role': 'authenticated', 'banned': False}
+        def signed(overrides=None, signing_key=key, header=None):
+            return jwt.encode({**claims, **(overrides or {})}, signing_key, algorithm='EdDSA', headers={'kid':'test-key', **(header or {})})
         def headers(token): return {'Authorization': 'Bearer '+token}
-        env = {'CAPSULE_AUTH_MODE':'clerk', 'CLERK_ISSUER':issuer, 'CLERK_AUTHORIZED_PARTIES':'http://localhost:3000', 'CLERK_AUDIENCE':''}
-        with patch.dict('os.environ', env), patch('app.clerk_session.jwks_client') as jwks:
-            jwks.return_value.get_signing_key_from_jwt.return_value = SimpleNamespace(key=key.public_key())
+        env = {'CAPSULE_AUTH_MODE':'neon', 'NEON_AUTH_BASE_URL':base, 'NEON_AUTH_JWKS_URL':base+'/.well-known/jwks.json'}
+        with patch.dict('os.environ', env), patch('app.neon_session.jwks_client') as jwks:
+            jwks.return_value.get_signing_key_from_jwt.return_value = SimpleNamespace(key=key.public_key(), algorithm_name='EdDSA')
             with TestClient(app) as c:
-                self.assertEqual(c.get('/auth/clerk/session', headers=headers(signed())).json(), {'authenticated': True, 'workspace_ready': False})
-                self.assertEqual(c.get('/api/v1/billing/me', headers=headers(signed())).json()['plan_id'], 'free')
-                for token in (signed({'exp':now-60}), signed({'nbf':now+60}), signed({'azp':'https://wrong.example'}), signed({'iss':'https://wrong.example'}), signed({'sts':'pending'}), signed({'sid':''}), signed({'sub':'bad'}), signed(signing_key=other), 'bad'):
-                    self.assertEqual(c.get('/auth/clerk/session',headers=headers(token)).status_code,401)
-                self.assertEqual(c.get('/blocks',headers=headers(signed())).status_code,503)
+                # Valid signature but local SQLite is intentionally not a Neon workspace.
+                self.assertEqual(c.get('/auth/neon/session', headers=headers(signed())).status_code,503)
+                self.assertEqual(c.get('/api/v1/billing/me', headers=headers(signed())).status_code,503)
+                with patch('app.auth.engine', SimpleNamespace(dialect=SimpleNamespace(name='postgresql'))), patch('app.auth.provision_external_account', return_value=123) as provision:
+                    self.assertEqual(c.get('/auth/neon/session',headers=headers(signed())).json(), {'authenticated': True, 'workspace_ready': True})
+                    self.assertEqual(c.get('/api/v1/billing/me',headers=headers(signed())).json()['plan_id'],'free')
+                    provision.assert_called_with(base,claims['sub'])
+                for token in (signed({'exp':now-60}), signed({'nbf':now+60}), signed({'aud':'https://wrong.example'}), signed({'iss':base}), signed({'role':'anonymous'}), signed({'role':None}), signed({'banned':True}), signed({'sub':''}), signed(signing_key=other), signed(header={'typ':'at+jwt'}), 'bad'):
+                    self.assertEqual(c.get('/auth/neon/session',headers=headers(token)).status_code,401)
                 self.assertEqual(c.post('/auth/register',json={'email':'no@example.com','password':'password123'}).status_code,503)
                 jwks.return_value.get_signing_key_from_jwt.side_effect = jwt.PyJWKClientConnectionError('simulated outage')
-                self.assertEqual(c.get('/auth/clerk/session',headers=headers(signed())).status_code,503)
+                self.assertEqual(c.get('/auth/neon/session',headers=headers(signed())).status_code,503)
 
     def test_batch_list_queries(self):
         with TestClient(app) as c:

@@ -1,3 +1,5 @@
+> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.2 Neon Auth deployment](DEPLOYMENT_V092.md). Database approval requirements still apply.
+
 # Database review — proposed, not executable
 
 The v0.6 release intentionally does not create or alter PostgreSQL application tables. The existing SQLite schema has 14 application tables and duplicate generated compatibility records. The following is the proposed physical direction for the next release, subject to column-level review. Do not run the old SQLite Alembic revisions against Neon.

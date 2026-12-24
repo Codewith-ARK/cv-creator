@@ -1,3 +1,5 @@
+> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.2 Neon Auth deployment](DEPLOYMENT_V092.md). Database approval requirements still apply.
+
 # Capsule Hub — feature roadmap
 
 Status: reference and prioritization document, not authorization to implement. Scope is frozen to core product until explicitly expanded. Release labels are proposals, not deadlines. All optional ideas require a separate review. The current baseline is cv-creator main at 4de9e26d078d7a9f982fa7c2a7b101202e8b46b0.

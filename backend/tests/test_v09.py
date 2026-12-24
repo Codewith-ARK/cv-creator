@@ -8,7 +8,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from fastapi.testclient import TestClient
 from test_api import app
 from app.models import Base, User, ItemPayload
-from app.auth import provision_clerk_account
+from app.auth import provision_external_account
 from app.db_config import build_engine
 
 class V09Tests(unittest.TestCase):
@@ -21,10 +21,10 @@ class V09Tests(unittest.TestCase):
             db.add(User(email='legacy@example.com', password='legacy-hash'))
             db.commit()
         with patch('app.auth.Session', sessions):
-            a = provision_clerk_account('https://issuer.example', 'user_a')
-            self.assertEqual(a, provision_clerk_account('https://issuer.example', 'user_a'))
-            b = provision_clerk_account('https://issuer.example', 'user_b')
-            c = provision_clerk_account('https://other.example', 'user_a')
+            a = provision_external_account('https://issuer.example', 'user_a')
+            self.assertEqual(a, provision_external_account('https://issuer.example', 'user_a'))
+            b = provision_external_account('https://issuer.example', 'user_b')
+            c = provision_external_account('https://other.example', 'user_a')
             self.assertEqual(len({a,b,c}),3)
         with sessions() as db:
             self.assertEqual(len(db.scalars(select(User)).all()),4)

@@ -1,7 +1,6 @@
-import json, os
+import json, os, logging
 from typing import Literal
 from contextlib import asynccontextmanager
-from urllib.parse import urlsplit
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,51 +12,38 @@ from .modules.career.router import router as career_router
 from .modules.career.models import LegacyLink
 from .auth import hash_password, verify, token, current_user, require_legacy
 from .db_config import auth_mode
-from .clerk_session import router as clerk_router
+from .neon_session import router as neon_router
+from .deployment_config import configuration_issues, neon_auth_issues
 from .modules.billing.router import router as billing_router
 from .readiness import router as readiness_router
+from .diagnostics import observe, log_event, safe_error, request_id
 
 @asynccontextmanager
 async def lifespan(app):
     mode = auth_mode(engine)  # Only the explicit local-development path may initialize SQLite.
-    if mode == "clerk" and "*" in [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",")]:
-        raise RuntimeError("Wildcard CORS is not permitted in Clerk mode")
+    if mode == "neon" and "*" in [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",")]:
+        raise RuntimeError("Wildcard CORS is not permitted in Neon Auth mode")
     if (engine.dialect.name == 'sqlite' and mode == 'legacy'
             and os.getenv('CAPSULE_ENV', 'development') == 'development'
             and os.getenv('VERCEL') != '1' and os.getenv('CAPSULE_LOCAL_INIT') == 'true'):
         from .migrate import migrate
         migrate()
     yield
-app = FastAPI(title='Capsule API', version='0.9.0', lifespan=lifespan)
+app = FastAPI(title='Capsule API', version='0.9.2', lifespan=lifespan)
 origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()]
-if os.getenv('VERCEL') == '1' or os.getenv('CAPSULE_ENV') == 'production':
-    def https_origin(value):
-        try:
-            parts = urlsplit(value)
-            return (parts.scheme == 'https' and bool(parts.hostname) and not parts.username
-                    and not parts.password and not parts.path and not parts.query
-                    and not parts.fragment and '*' not in value)
-        except ValueError:
-            return False
-    if not origins or not all(https_origin(origin) for origin in origins):
-        raise RuntimeError('Configure exact HTTPS CORS_ORIGINS for deployment.')
-    parties = {s.strip() for s in os.getenv('CLERK_AUTHORIZED_PARTIES', '').split(',') if s.strip()}
-    if not parties or not all(https_origin(party) for party in parties) or not set(origins).issubset(parties):
-        raise RuntimeError('Configure CLERK_AUTHORIZED_PARTIES to include the exact frontend origins.')
-    if not https_origin(os.getenv('CLERK_ISSUER', '').rstrip('/')):
-        raise RuntimeError('Configure the exact HTTPS CLERK_ISSUER.')
-    auth_mode(engine)
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'])
-@app.middleware('http')
-async def no_private_cache(request: Request, call_next):
-    response = await call_next(request)
-    response.headers['Cache-Control'] = 'no-store'
-    return response
+issues = configuration_issues(os.environ)
+if auth_mode(engine) == 'neon':
+    issues = list(dict.fromkeys(issues + neon_auth_issues(os.environ)))
+if issues:
+    raise RuntimeError('Invalid deployment configuration: ' + ', '.join(issues))
+app.middleware('http')(observe)
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'], expose_headers=['X-Request-ID'])
 
 @app.exception_handler(DBAPIError)
 async def database_error(request: Request, exc: DBAPIError):
     # Do not expose SQL, credentials, or private CV fields from exceptions.
-    return JSONResponse(status_code=503, content={'detail': 'Database unavailable or schema pending. Check /ready.'}, headers={'Cache-Control': 'no-store'})
+    log_event('database_error', logging.ERROR, request_id=request_id(request), **safe_error(exc))
+    return JSONResponse(status_code=503, content={'detail': 'Database unavailable or schema pending. Check /ready.', 'request_id': request_id(request)}, headers={'Cache-Control': 'no-store'})
 
 class Credentials(BaseModel):
     email: EmailStr
@@ -70,6 +56,8 @@ class Collection(BaseModel):
     title: str = Field(min_length=1,max_length=200)
     block_ids: list[int] = Field(max_length=200)
 Kind = Literal['blocks','capsules','resumes']
+@app.get('/')
+def root(): return {'service':'Capsule API','status':'ok','version':'0.9.2'}
 @app.get('/health')
 def health(): return {'status':'ok'}
 @app.post('/auth/register', status_code=201)
@@ -105,7 +93,7 @@ def validate(db,kind,data,uid):
         for id in value.block_ids: owned(db,'blocks',id,uid)
     return value.model_dump()
 app.include_router(career_router)
-app.include_router(clerk_router)
+app.include_router(neon_router)
 app.include_router(billing_router)
 app.include_router(readiness_router)
 @app.get('/{kind}')

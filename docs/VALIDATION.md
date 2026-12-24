@@ -1,5 +1,17 @@
-# v0.9 validation report
+# v0.9.2 validation
 
-- 16 backend unittest cases passed on Python 3.13 with installed dependencies (not the pinned Docker environment). Includes 10 previous regression tests and 6 new cases for first-login provisioning on an isolated SQLite schema, JSONB adapter, local automatic SQLite startup, readiness/no DDL, Vercel-mode SQLite rejection, and sanitized database errors. Prior JWT tests use generated RSA signatures and mocked JWKS, not a live Clerk session. Test process emitted SQLite resource warnings; investigate before production. No live Neon/Postgres/psycopg integration test was possible: driver and server not installed in this environment. DDL was compiled offline using SQLAlchemy PostgreSQL dialect. No DDL executed on Neon.
-- 28 frontend TypeScript/TSX source files transpiled with no syntax errors; not a full type check or build. npm registry resolution failed (EAI_AGAIN); dependency installation, lockfile generation, browser UI, actual Clerk SDK flow, Docker and Vercel builds remain unverified.
-- No production credentials, provider resources, pushes, billing purchases, or database changes were made. Existing production data migration not provided; interim schema is review-only. No claim of production readiness until live checks in DEPLOYMENT_V09.md pass.
+## Executed in isolated local environment
+
+- `python -m unittest discover -s tests -v` (Python 3.13 environment): 22 tests passed. Includes existing CRUD, billing, data ownership, migration/readiness guards, local initialization, diagnostics, account mapping, Ed25519 signature verification with generated keys, wrong issuer/audience, anonymous/banned/expired claims, wrong keys, unknown kid, disallowed algorithm, and simulated JWKS outage. The Neon HTTP transport and PostgreSQL account provisioning path were mocked; the signature verification used real generated keys.
+- Python compilation of app and Vercel entrypoint passed.
+- TypeScript transpileModule syntax checks: 32 source/config files, zero syntax diagnostics. This is not dependency-backed typechecking.
+- Compose and both workflow YAML files parsed successfully.
+- PostgreSQL review SQL is byte-identical to v0.9.1; migration source files unchanged.
+- Active backend, frontend and workflow sources contain no Clerk references. Historical docs marked superseded.
+
+## Not executed / blockers
+
+- npm registry DNS returned EAI_AGAIN. No dependency-backed Vite build, npm lockfile generation, or actual SDK package execution was possible. SDK version and API usage were checked against official package/docs; CI will run the full build after the user pushes.
+- No real Neon database/JWKS, Google OAuth, session cookies, Vercel deployment, Docker image build, or GitHub Actions run was performed. Actual browser login/refresh/logout and two-account access need staging verification.
+- Cross-site cookie restrictions may require a same-origin proxy or shared parent domain. JWT revocation is bounded by token expiry; no immediate server-side revocation added. Google-only managed login in this revision; email/password, account lifecycle and extension integration remain incomplete.
+- No PostgreSQL schema changes, production connections, GitHub pushes or paid services initiated. Local SQLite tests created only isolated temporary files.

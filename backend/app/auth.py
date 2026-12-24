@@ -20,7 +20,7 @@ from .models import engine
 
 def require_legacy():
     if auth_mode(engine) != 'legacy':
-        raise HTTPException(503, 'Legacy sign-in is disabled; use Clerk.')
+        raise HTTPException(503, 'Legacy sign-in is disabled; use Neon Auth.')
 
 def local_key():
     require_legacy()
@@ -35,7 +35,7 @@ def verify(password, stored):
         return False
 def token(user_id):
     return jwt.encode({'sub':str(user_id), 'exp':int(time.time())+86400}, local_key(), algorithm='HS256')
-def provision_clerk_account(issuer: str, subject: str) -> int:
+def provision_external_account(issuer: str, subject: str) -> int:
     """Idempotent first sign-in. Never match accounts by email or client-supplied ID."""
     with Session() as db:
         query = select(User.id).where(User.external_issuer == issuer, User.external_subject == subject)
@@ -60,12 +60,12 @@ def provision_clerk_account(issuer: str, subject: str) -> int:
 def current_user(request: Request, credentials=Depends(HTTPBearer(auto_error=False))):
     if not credentials:
         raise HTTPException(401, 'Sign in required', headers={'WWW-Authenticate': 'Bearer'})
-    if auth_mode(engine) == 'clerk':
-        from .clerk_session import verify_session
+    if auth_mode(engine) == 'neon':
+        from .neon_session import verify_session, identity_namespace
         subject = verify_session(request)
         if engine.dialect.name != 'postgresql':
-            raise HTTPException(503, 'Clerk workspaces require PostgreSQL; local SQLite uses legacy auth.')
-        return provision_clerk_account(os.environ['CLERK_ISSUER'].rstrip('/'), subject)
+            raise HTTPException(503, 'Neon Auth workspaces require PostgreSQL; local SQLite uses legacy auth.')
+        return provision_external_account(identity_namespace(), subject)
     require_legacy()
     try:
         uid = int(jwt.decode(credentials.credentials, local_key(), algorithms=['HS256'], options={'require':['sub','exp']})['sub'])

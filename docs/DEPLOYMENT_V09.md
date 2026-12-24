@@ -1,3 +1,5 @@
+> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.2 Neon Auth deployment](DEPLOYMENT_V092.md). Database approval requirements still apply.
+
 # Capsule Hub v0.9 - Deployment and authentication
 
 Release candidate. Baseline: the delivered v0.6.1 archive. This release preserves the existing Career Vault, capsule and resume UI and API; it is NOT the full redesigned document studio. No production database or Vercel/Clerk project was accessed. Free/Pro catalog remains code-defined, with no payments or feature locks.

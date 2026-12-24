@@ -37,10 +37,10 @@ def build_engine(raw_url=None):
 
 def auth_mode(engine):
     mode = os.getenv('CAPSULE_AUTH_MODE', 'legacy')
-    if mode not in ('legacy', 'clerk'):
-        raise ValueError('CAPSULE_AUTH_MODE must be legacy or clerk.')
+    if mode not in ('legacy', 'neon'):
+        raise ValueError('CAPSULE_AUTH_MODE must be legacy or neon.')
     if mode == 'legacy' and engine.dialect.name != 'sqlite':
-        raise RuntimeError('Legacy authentication is local SQLite only. Use Clerk mode for PostgreSQL.')
+        raise RuntimeError('Legacy authentication is local SQLite only. Use Neon Auth mode for PostgreSQL.')
     if mode == 'legacy' and (os.getenv('CAPSULE_ENV', 'development') != 'development' or os.getenv('VERCEL') == '1'):
         raise RuntimeError('Legacy authentication is development only.')
     return mode
