@@ -1,5 +1,7 @@
 from sqlalchemy import Column, Integer, String, Text, Boolean, JSON, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.sql import func
+from sqlalchemy.dialects.postgresql import JSONB
+JSON_CONTENT = JSON().with_variant(JSONB(), "postgresql")
 from ...models import Base
 
 class Stamp:
@@ -28,8 +30,8 @@ class Experience(Base):
     country=Column(Text,nullable=True)
     company_url=Column(Text,nullable=True)
     company_description=Column(Text,nullable=True)
-    responsibilities=Column(JSON,nullable=True)
-    achievements=Column(JSON,nullable=True)
+    responsibilities=Column(JSON_CONTENT,nullable=True)
+    achievements=Column(JSON_CONTENT,nullable=True)
 
 class Education(Base):
     __tablename__='educations'
@@ -46,7 +48,7 @@ class Education(Base):
     grade=Column(Text,nullable=True)
     grading_scale=Column(Text,nullable=True)
     institution_url=Column(Text,nullable=True)
-    achievements=Column(JSON,nullable=True)
+    achievements=Column(JSON_CONTENT,nullable=True)
 
 class Project(Base):
     __tablename__='projects'
@@ -60,8 +62,8 @@ class Project(Base):
     project_type=Column(Text,nullable=True)
     status=Column(Text,nullable=True)
     short_description=Column(Text,nullable=True)
-    responsibilities=Column(JSON,nullable=True)
-    achievements=Column(JSON,nullable=True)
+    responsibilities=Column(JSON_CONTENT,nullable=True)
+    achievements=Column(JSON_CONTENT,nullable=True)
     repository_url=Column(Text,nullable=True)
     live_url=Column(Text,nullable=True)
 

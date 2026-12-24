@@ -23,7 +23,10 @@ def my_entitlements(request: Request, response: Response,
     if not credentials:
         raise HTTPException(401, 'Sign in required', headers={'WWW-Authenticate': 'Bearer'})
     if auth_mode(engine) == 'clerk':
-        verify_session(request)
+        if engine.dialect.name == 'postgresql':
+            current_user(request, credentials)
+        else:
+            verify_session(request)
     else:
-        current_user(credentials)
+        current_user(request, credentials)
     return effective_entitlements()

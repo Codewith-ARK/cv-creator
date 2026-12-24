@@ -1,11 +1,13 @@
 import json, os
 from typing import Literal
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException
+from urllib.parse import urlsplit
+from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, EmailStr
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, DBAPIError
 from .models import Base, engine, Session, User, Item
 from .modules.career.router import router as career_router
 from .modules.career.models import LegacyLink
@@ -13,15 +15,50 @@ from .auth import hash_password, verify, token, current_user, require_legacy
 from .db_config import auth_mode
 from .clerk_session import router as clerk_router
 from .modules.billing.router import router as billing_router
+from .readiness import router as readiness_router
 
 @asynccontextmanager
 async def lifespan(app):
-    mode = auth_mode(engine)  # Validate configuration only; no migrations or DDL.
+    mode = auth_mode(engine)  # Only the explicit local-development path may initialize SQLite.
     if mode == "clerk" and "*" in [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",")]:
         raise RuntimeError("Wildcard CORS is not permitted in Clerk mode")
+    if (engine.dialect.name == 'sqlite' and mode == 'legacy'
+            and os.getenv('CAPSULE_ENV', 'development') == 'development'
+            and os.getenv('VERCEL') != '1' and os.getenv('CAPSULE_LOCAL_INIT') == 'true'):
+        from .migrate import migrate
+        migrate()
     yield
-app = FastAPI(title='Capsule API', version='0.6.1', lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()], allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'])
+app = FastAPI(title='Capsule API', version='0.9.0', lifespan=lifespan)
+origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()]
+if os.getenv('VERCEL') == '1' or os.getenv('CAPSULE_ENV') == 'production':
+    def https_origin(value):
+        try:
+            parts = urlsplit(value)
+            return (parts.scheme == 'https' and bool(parts.hostname) and not parts.username
+                    and not parts.password and not parts.path and not parts.query
+                    and not parts.fragment and '*' not in value)
+        except ValueError:
+            return False
+    if not origins or not all(https_origin(origin) for origin in origins):
+        raise RuntimeError('Configure exact HTTPS CORS_ORIGINS for deployment.')
+    parties = {s.strip() for s in os.getenv('CLERK_AUTHORIZED_PARTIES', '').split(',') if s.strip()}
+    if not parties or not all(https_origin(party) for party in parties) or not set(origins).issubset(parties):
+        raise RuntimeError('Configure CLERK_AUTHORIZED_PARTIES to include the exact frontend origins.')
+    if not https_origin(os.getenv('CLERK_ISSUER', '').rstrip('/')):
+        raise RuntimeError('Configure the exact HTTPS CLERK_ISSUER.')
+    auth_mode(engine)
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['GET','POST','PUT','PATCH','DELETE'], allow_headers=['Authorization','Content-Type'])
+@app.middleware('http')
+async def no_private_cache(request: Request, call_next):
+    response = await call_next(request)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+@app.exception_handler(DBAPIError)
+async def database_error(request: Request, exc: DBAPIError):
+    # Do not expose SQL, credentials, or private CV fields from exceptions.
+    return JSONResponse(status_code=503, content={'detail': 'Database unavailable or schema pending. Check /ready.'}, headers={'Cache-Control': 'no-store'})
+
 class Credentials(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8,max_length=128)
@@ -47,12 +84,14 @@ def register(data: Credentials):
 def login(data: Credentials):
     require_legacy()
     with Session() as db:
-        u=db.scalar(select(User).where(User.email==data.email.lower()))
+        u=db.scalar(select(User).where(User.email==data.email.lower(), User.external_subject.is_(None)))
         if not u or not verify(data.password,u.password): raise HTTPException(401,'Invalid email or password')
         return {'access_token':token(u.id),'token_type':'bearer'}
 @app.get('/auth/me')
 def me(uid=Depends(current_user)):
-    with Session() as db: return {'email':db.get(User,uid).email}
+    with Session() as db:
+        account = db.get(User, uid)
+        return {'id': account.id, 'email': account.email, 'auth_mode': auth_mode(engine)}
 def serialize(row): return {'id':row.id,**json.loads(row.payload)}
 def owned(db,kind,id,uid):
     row=db.scalar(select(Item).where(Item.id==id,Item.kind==kind,Item.user_id==uid))
@@ -68,6 +107,7 @@ def validate(db,kind,data,uid):
 app.include_router(career_router)
 app.include_router(clerk_router)
 app.include_router(billing_router)
+app.include_router(readiness_router)
 @app.get('/{kind}')
 def items(kind:Kind,uid=Depends(current_user)):
     with Session() as db: return [serialize(r) for r in db.scalars(select(Item).where(Item.kind==kind,Item.user_id==uid).order_by(Item.id))]

@@ -1,4 +1,4 @@
-"""Clerk session preflight, without provisioning users or granting workspace access."""
+"""Clerk session preflight, and verified session identity."""
 import os
 from functools import lru_cache
 from urllib.parse import urlsplit
@@ -38,6 +38,7 @@ def verify_session(request: Request) -> str:
                             options={'require': ['exp', 'iat', 'nbf', 'iss', 'sub', 'sid', 'azp'],
                                      'verify_aud': audience is not None})
         if (claims['azp'] not in origins or not isinstance(claims['sub'], str)
+                or len(claims['sub']) > 255
                 or not claims['sub'].startswith('user_') or not isinstance(claims['sid'], str)
                 or not claims['sid'].startswith('sess_') or claims.get('sts') not in (None, 'active')):
             raise jwt.InvalidTokenError('Invalid session claims')
@@ -51,5 +52,9 @@ def verify_session(request: Request) -> str:
 @router.get('/session')
 def session(request: Request, response: Response):
     response.headers['Cache-Control'] = 'no-store'
-    verify_session(request)
-    return {'authenticated': True, 'workspace_ready': False}
+    subject = verify_session(request)
+    if engine.dialect.name != 'postgresql':
+        return {'authenticated': True, 'workspace_ready': False}
+    from .auth import provision_clerk_account
+    provision_clerk_account(os.environ['CLERK_ISSUER'].rstrip('/'), subject)
+    return {'authenticated': True, 'workspace_ready': True}

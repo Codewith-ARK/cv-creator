@@ -17,6 +17,6 @@ class MigrationTest(unittest.TestCase):
                 r=subprocess.run([sys.executable,'-c','from app.migrate import migrate; migrate()'],env=env,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
             with sqlite3.connect(db) as conn:
                 self.assertEqual(conn.execute('SELECT id,email FROM users').fetchall(),[(7,'old@example.com')]);self.assertEqual(conn.execute('SELECT id FROM items ORDER BY id').fetchall(),[(9,),(10,)])
-                self.assertEqual(conn.execute('SELECT version_num FROM alembic_version').fetchone()[0],'0002_career');self.assertEqual(conn.execute('SELECT count(*) FROM career_entries').fetchone()[0],0)
+                self.assertEqual(conn.execute('SELECT version_num FROM alembic_version').fetchone()[0],'0003_external_identity');self.assertEqual(conn.execute('SELECT count(*) FROM career_entries').fetchone()[0],0)
             with sqlite3.connect(str(db)+'.v04-backup') as backup:
                 self.assertEqual(backup.execute('SELECT count(*) FROM items').fetchone()[0],2)

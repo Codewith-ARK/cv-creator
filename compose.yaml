@@ -6,6 +6,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-sqlite:////data/capsule.db}
       SECRET_FILE: /data/jwt-secret
       CAPSULE_ENV: ${CAPSULE_ENV:-development}
+      CAPSULE_LOCAL_INIT: ${CAPSULE_LOCAL_INIT:-true}
       CAPSULE_AUTH_MODE: ${CAPSULE_AUTH_MODE:-legacy}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       CLERK_ISSUER: ${CLERK_ISSUER:-}

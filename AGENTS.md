@@ -13,3 +13,6 @@ Preserve the visual baseline and progressive disclosure. Use React/Vite, FastAPI
 
 ## v0.6.1 update
 Use the consolidated source, not overlay scripts. Preserve the existing UI and shadcn primitives; prioritize editing performance, whitespace, and progressive disclosure. Backend pricing is a read-only server catalog; no paid grant, feature gating, persistent subscriptions or external billing until approved. No production DDL or automatic migrations. Do not claim full builds or provider integration without actual verification.
+
+## v0.9 deployment candidate (supersedes earlier release setup)
+FastAPI and Vite deploy as two Vercel projects. Keep the existing visual design and pricing catalog. Clerk maps verified issuer+subject to internal user ID. No automatic email-based linking; no password hashes for Clerk users. Local SQLite may initialize only with explicit development flag, production never runs DDL. The 14-table compatible Postgres bootstrap is review-only and must be approved separately from the final 10-table redesign. Never apply it to nonempty databases. Keep private keys and runtime/migration credentials separate. See docs/DEPLOYMENT_V09.md and docs/DATABASE_V09.md; test provider connections and actual builds before production.

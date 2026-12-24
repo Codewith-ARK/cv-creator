@@ -54,3 +54,6 @@ Every authenticated route resolves a verified Clerk subject to an internal user.
 ## v0.6.1 clarification
 
 The pricing catalog now exists in code (`app/modules/billing/plans.py`), with Free available and Pro planned. No billing table or new migration is introduced. A future subscription table requires a separate approval. The account/JSONB physical schema above remains proposed; v0.6.1 does not create it. The current consolidated source retains the existing typed SQLite models for local regression.
+
+## v0.9 update
+The exact 14-table compatibility bootstrap is now in `backend/schema/001_initial_review.sql`, with justification in `docs/DATABASE_V09.md`. It is an alternative interim schema, not approval of the ten-table proposal above. No PostgreSQL migration has been executed. Use the v0.9 deployment guide instead of the old setup instructions. Clerk account provisioning is implemented for PostgreSQL only.

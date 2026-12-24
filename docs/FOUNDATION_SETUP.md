@@ -25,3 +25,5 @@ Do not run the legacy server on a public interface. No startup migration occurs.
 5. Verify refresh, sign out, sign in again, invalid token and issuer/origin rejection. Local cryptographic tests are not a live provider integration test. No persistent account mapping is implemented yet; protected legacy routes return 503 in Clerk mode by design.
 
 Official references: https://clerk.com/docs/react/getting-started/quickstart ; https://clerk.com/docs/guides/sessions/manual-jwt-verification ; https://neon.com/docs/connect/connection-pooling
+
+> v0.9 update: this is historical foundation documentation. Follow `DEPLOYMENT_V09.md` for current Vercel, Neon and Clerk configuration. Local Docker enables SQLite initialization; PostgreSQL schema remains review-only.
