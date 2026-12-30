@@ -19,7 +19,6 @@ services:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
         VITE_AUTH_MODE: ${CAPSULE_AUTH_MODE:-legacy}
         VITE_NEON_AUTH_URL: ${VITE_NEON_AUTH_URL:-}
-        VITE_LOCAL_PREVIEW: ${VITE_LOCAL_PREVIEW:-true}
     ports: ['127.0.0.1:3000:3000']
     depends_on: [backend]
 volumes:

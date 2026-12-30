@@ -1,4 +1,4 @@
-> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.2 Neon Auth deployment](DEPLOYMENT_V092.md). Database approval requirements still apply.
+> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.3 deployment guide](DEPLOYMENT_V093.md). Database approval requirements still apply.
 
 # Capsule Hub v0.9 - Deployment and authentication
 

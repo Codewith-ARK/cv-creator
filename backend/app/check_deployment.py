@@ -1,4 +1,4 @@
-"""Build-time validation of configuration names only. No connection, no migration."""
+"""Optional dependency-free configuration diagnostic; not a build hook. No connection, no migration."""
 import os
 from .deployment_config import configuration_issues
 

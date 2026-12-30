@@ -1,23 +1,21 @@
-# Capsule Hub v0.9.2 — Neon Auth integration
+# Capsule Hub v0.9.3 - stabilization candidate
 
-React/Vite + native shadcn, FastAPI/SQLAlchemy, Neon PostgreSQL, Neon managed Better Auth. This complete source bundle is based on v0.9.1. Existing workspace UI, API business logic, pricing catalog and physical application schema are retained.
+React/Vite, native shadcn/ui, FastAPI/SQLAlchemy, Neon PostgreSQL and managed Neon Auth. No product features or application schema changes in this revision. The latest deployment instructions are in [docs/DEPLOYMENT_V093.md](docs/DEPLOYMENT_V093.md); prior release guides are historical.
 
-**Current setup:** [Neon Auth deployment and recovery](docs/DEPLOYMENT_V092.md). Previous Clerk documentation is historical. No production schema changes are executed by startup, deployment, or CI.
+## Updating an existing checkout
 
-## Local development (SQLite, no cloud credentials)
+The repository includes `frontend/pnpm-lock.yaml`; preserve it and use frozen installation with pnpm 10.26.0. Obsolete Clerk/Next and overlay files have been removed from the active source. Do not discard `.git`, private `.env` files, SQLite files or Docker volumes when updating. See the [stabilization handoff](docs/LOCAL_AGENT_HANDOFF.md) and [project review](docs/PROJECT_REVIEW_2026-12-30.md) for context and remaining work.
 
-```sh
-docker compose up --build
-```
+## Local development
 
-Default ports: frontend 3000, API 8000. SQLite initializes only in explicit local development mode. Preserve the named volume and private .env; do not run `docker compose down -v`. If using a previous .env, review it against .env.example first.
+With the lockfile present, `docker compose up --build` starts a local SQLite workspace at http://localhost:3000 and API at http://localhost:8000. No cloud credentials are required. Only explicitly enabled local SQLite initialization is permitted; production never runs DDL. Do not use `docker compose down -v` on a database you intend to retain.
+
+For native development, see the deployment guide. Frontend uses pnpm 10.26.0 via Corepack, `pnpm install --frozen-lockfile`, `pnpm run dev`. `pnpm run build` runs TypeScript checking and Vite. Backend uses Python 3.12 and requirements.txt; `python -m unittest discover -s tests -v` runs isolated tests (requires httpx).
 
 ## Hosted testing
 
-Use two Vercel projects with roots `backend` and `frontend`. Configure Neon Auth and a matching Neon database branch using the deployment guide. Review `backend/schema/001_initial_review.sql` before any one-time initialization; it is unchanged and intended only for an approved empty app schema. Never run it over an existing schema. Local SQLite accounts and any previously created Clerk accounts are not automatically linked or deleted.
+Use two Vercel projects rooted at `backend` and `frontend`. Use FastAPI's native deployment (no custom build command), Vite's normal build, and matching Neon Auth/database branch configuration. Verify `/health`, `/ready`, then actual sign-in and record persistence. Do not apply the review SQL to an existing schema or without explicit approval. Pricing is a read-only free/Pro catalog; no feature gates or paid checkout.
 
-## Verification
+## Validation
 
-Backend: `cd backend`, install requirements and httpx, run `python -m unittest discover -s tests -v`. Frontend: `cd frontend`, `npm install`, `npm run build`. The CI workflows use temporary SQLite and synthetic public frontend variables. Manual deployment smoke tests are read-only. See `docs/VALIDATION.md` for checks and remaining limitations.
-
-Managed auth currently offers Google sign-in. Email/password sign-up, reset and extension OAuth integration remain future work. This is a deployment candidate; real Neon/Google login, browser sessions, Vercel deployment, dependency-backed frontend typechecking and Docker builds require verification.
+Local stabilization checks passed on Node 22.24.0/pnpm 10.26.0 and Python 3.12.14: frozen dependency installation, TypeScript, Vite production build and all 23 backend tests. The backend suite also passes on Python 3.14.2. Vite reports dependency-comment and bundle-size warnings. Docker/container checks, browser QA, actual Vercel deployment and live Neon sign-in remain unverified. See [validation](docs/VALIDATION.md) and [decision log](docs/DECISIONS_V093.md).
