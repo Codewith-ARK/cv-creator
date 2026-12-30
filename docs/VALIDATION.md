@@ -1,5 +1,19 @@
 # v0.9.3 validation
 
+## Vercel manifest installation fix — 30 December 2026
+
+The user supplied runtime logs showing `ModuleNotFoundError: No module named 'fastapi'` from `index.py`. Build Logs for commit `c08681e` (Vercel CLI 69.10.0, Python 3.12, uv 0.13.9) confirmed `Installing required dependencies from pyproject.toml...`. That file declared only the entrypoint, while runtime packages were declared solely in requirements.txt. Before the fix, `uv sync --dry-run --python 3.12` resolved no application packages. Previous pip installations from requirements.txt missed this deployment path.
+
+Correction: add standard project metadata, Python 3.12 constraint and the same seven existing runtime requirements to pyproject.toml; retain the native Vercel entrypoint and no custom install/build commands. Added `tests/test_dependency_manifest.py` to ensure the runtime dependency lists stay equivalent.
+
+Post-fix checks:
+
+- Fresh Python 3.12.14 installation from the corrected pyproject alone: `uv sync --project .venv/vercel-manifest-check --python 3.12` passed and installed FastAPI plus the other declared packages. The check directory contains a copy of the manifest and a fresh isolated environment; its generated uv.lock remains ignored inside `.venv`. requirements.txt was not used for this installation.
+- Added httpx only to that test environment, then imported `index:app` with synthetic hosted configuration and database connections explicitly blocked. `/health` returned 200, unauthenticated `/auth/me` returned 401 and the public catalog returned 200. No database/provider was contacted.
+- Full regression suite in the manifest-installed environment: **24 tests passed** using temporary SQLite and ResourceWarning promoted to errors. Python compileall and dependency consistency checks passed. Full test output: ignored `backend/.venv/vercel-manifest-tests.log`.
+- Frontend frozen installation, typecheck and production build passed on Node 22.24.0/pnpm 10.26.0. Existing transitive dependency-comment and bundle-size warnings remain non-failing.
+- Existing requirements, frontend lockfile, schemas and migration revisions are unchanged. No production deployment, DDL or provider configuration changes were performed. A fresh Vercel deployment of the corrected commit is still required to verify the hosted fix.
+
 ## Stabilization implementation — 30 December 2026
 
 Work is on `stabilization/v093`; pre-existing user changes were preserved. Removed 20 unchanged tracked historical files identified by LOCAL_AGENT_HANDOFF.md, including the obsolete Clerk component causing TS2307. Kept the tracked lockfile, managed Neon Auth, `next-themes`, schema/models, migration revisions and document data contracts.

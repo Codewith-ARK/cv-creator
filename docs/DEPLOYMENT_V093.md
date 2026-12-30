@@ -40,7 +40,9 @@ Vite dev defaults to local legacy mode. To run the compiled build in local previ
 
 ## Backend Vercel project
 
-Root: `backend`; Framework: FastAPI; Build, Install and Output overrides OFF. The application uses `index:app` with the native Python runtime and `requirements.txt`; Python version is 3.12. Remove any old custom Build Command `python -m app.check_deployment` in Vercel settings. The script is optional and dependency-free, not needed in normal deployment. The pyproject build hook is removed.
+Root: `backend`; Framework: FastAPI; Build, Install and Output overrides OFF. The application uses `index:app` with the native Python runtime. Vercel selects `pyproject.toml`, which must declare the runtime packages under `[project].dependencies`; `requires-python` selects Python 3.12. Keep this dependency list identical to `requirements.txt`, which remains the Docker/pip installation path. A regression test checks parity. Remove any old custom Build Command `python -m app.check_deployment` in Vercel settings. The script is optional and dependency-free, not needed in normal deployment. The pyproject build hook is removed.
+
+If a previous deployment reports `ModuleNotFoundError: No module named 'fastapi'`, inspect its Build Logs. The 30 December failure selected a configuration-only `pyproject.toml` and installed no application packages. The corrected manifest declares the existing requirements explicitly. Deploy the corrected commit and confirm the install log includes FastAPI and the other runtime dependencies. Use a fresh build without the previous cache when checking recovery. No custom pip build command is required. See [Vercel's dependency guidance](https://vercel.com/docs/functions/runtimes/python#dependencies).
 
 Configure for the intended deployment environment:
 

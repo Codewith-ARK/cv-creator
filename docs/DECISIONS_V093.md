@@ -1,5 +1,11 @@
 # v0.9.3 decision log
 
+## Vercel dependency-manifest correction — 30 December 2026
+
+The deployment of `c08681e` used Vercel CLI 69.10.0 and logged `Installing required dependencies from pyproject.toml...`, then failed at runtime importing FastAPI. The selected file contained only `[tool.vercel]` and no project dependencies. A local pre-fix `uv sync --dry-run --python 3.12` likewise resolved no application packages. The earlier requirements.txt-only installations did not exercise this manifest selection and therefore missed the deployment defect.
+
+Added standard `[project]` metadata, the existing Python 3.12 constraint, and exactly the runtime requirements already used by Docker/pip to `backend/pyproject.toml`. Retained the native `index:app` entrypoint and no custom build/install hooks. A regression test keeps the two dependency manifests equivalent. There are no new application packages, schema changes or provider changes. Live Vercel deployment must be verified separately after the corrected commit is deployed.
+
 ## Local stabilization follow-up — 30 December 2026
 
 - Completed the documented removal of unchanged tracked Clerk, Next declaration and overlay files. Kept managed Neon auth, `next-themes`, the pnpm lockfile, API contracts, schemas and existing user edits.
