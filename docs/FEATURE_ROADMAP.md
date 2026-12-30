@@ -104,3 +104,7 @@ The full source bundle now incorporates v0.6 foundation files and introduces a b
 ## Current release sequence (v0.9.7)
 
 v0.9.6 and v0.9.7 are combined into one candidate. See WORKSPACE_DOCUMENTS_V097.md for actual scope. Validate v0.9.5 auth and onboarding plus the combined editor release before public beta. Full structured custom fields, durable version history, optimized document list fetching, account deletion, data portability, hosted browser extension and legal/security/QA gates remain pending. Do not introduce schema changes before review.
+
+## v0.9.9 — Document polish and review-first CV import
+
+Shared resume/letter editor, Sonner, Roboto and lightweight PDF/DOCX/TXT extraction + reviewed freeform import. Full structured parsing, OCR, version history, account portability/deletion, hosted extension and beta readiness remain pending. No physical schema changes. See DOCUMENT_STUDIO_V099.md.

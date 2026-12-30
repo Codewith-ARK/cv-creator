@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { Upload, FileText, Trash2, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { Resume } from './studio';
+
+export type ImportedSection = {title:string;category:string;content:string};
+type ReviewSection = ImportedSection & {key:number};
+const categories=['Personal','Experience','Education','Skills','Projects','Certifications','Answers','Languages'];
+export function CvImport({disabled,extract,commit,onImported}:{disabled:boolean;extract:(file:Blob,format:string)=>Promise<ImportedSection[]>;commit:(title:string,sections:ImportedSection[])=>Promise<Resume>;onImported:(r:Resume)=>void}){
+  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState<File|null>(null),[paste,setPaste]=useState(''),[title,setTitle]=useState('Imported résumé'),[sections,setSections]=useState<ReviewSection[]>([]),[nextKey,setNextKey]=useState(1);
+  function reset(){setFile(null);setPaste('');setTitle('Imported résumé');setSections([]);setError('');setNextKey(1)}
+  function close(value:boolean){if(busy)return;if(!value)reset();setOpen(value)}
+  async function parse(){
+    setBusy(true);setError('');try{
+      let data:Blob,format:string;
+      if(file){format=file.name.split('.').pop()?.toLowerCase()||'';if(!['pdf','docx','txt'].includes(format))throw new Error('Choose PDF, DOCX or TXT.');if(file.size>2*1024*1024)throw new Error('Choose a file under 2 MB.');data=file;}
+      else {format='txt';data=new Blob([paste],{type:'text/plain'});}
+      const result=await extract(data,format);setSections(result.map((s,i)=>({...s,key:i+1})));setNextKey(result.length+1);toast.success('Text extracted',{description:'Review the suggested sections before importing.'});
+    }catch(e){setError(e instanceof Error?e.message:'Could not extract CV text.');toast.error('CV extraction failed')}finally{setBusy(false)}
+  }
+  function change(key:number,patch:Partial<ImportedSection>){setSections(old=>old.map(s=>s.key===key?{...s,...patch}:s))}
+  async function save(){setBusy(true);setError('');try{const r=await commit(title.trim(),sections.map(({key,...s})=>s));setOpen(false);reset();onImported(r);toast.success('Résumé imported',{description:'Reviewed sections were added to your Vault.'})}catch(e){setError(e instanceof Error?e.message:'Import failed.');toast.error('CV import failed')}finally{setBusy(false)}}
+  const length=sections.reduce((n,s)=>n+s.content.length,0);
+  return <><Button variant="outline" disabled={disabled} onClick={()=>setOpen(true)}><Upload className="size-4"/>Import CV</Button><Dialog open={open} onOpenChange={close}><DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-2xl"><DialogTitle>{sections.length?'Review extracted sections':'Import an existing CV'}</DialogTitle><DialogDescription>{sections.length?'Confirm text and categories; rename the introduction to your name if appropriate. Import creates a new résumé and new reusable blocks; existing profile data is not changed.':'Extract text from PDF, Word or TXT, or paste your CV. No AI processing or external upload service.'}</DialogDescription>
+  {!sections.length?<div className="grid gap-4"><div className="grid gap-2"><Label htmlFor="cv-file">CV file</Label><Input id="cv-file" type="file" accept=".pdf,.docx,.txt" disabled={busy} onChange={e=>setFile(e.target.files?.[0]||null)}/><p className="text-xs text-muted-foreground">Up to 2 MB, 12 PDF pages. Scanned PDFs and complex layouts may need manual correction.</p></div><div className="grid gap-2"><Label htmlFor="cv-paste">Or paste CV text</Label><Textarea id="cv-paste" value={paste} onChange={e=>setPaste(e.target.value)} disabled={busy||!!file} maxLength={15000} rows={7} placeholder="Paste the text of your résumé…"/></div>{error&&<Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}<Button disabled={busy||(!file&&!paste.trim())} onClick={()=>void parse()}><FileText className="size-4"/>{busy?'Extracting…':'Extract and review'}</Button></div>:<div className="grid gap-4"><div className="grid gap-2"><Label htmlFor="import-title">New résumé title</Label><Input id="import-title" value={title} maxLength={200} disabled={busy} onChange={e=>setTitle(e.target.value)}/></div>{sections.map((s,i)=><Card key={s.key} className="shadow-none"><CardContent className="grid gap-3 p-4"><div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">Section {i+1}</span><Button variant="ghost" size="icon" aria-label={'Remove section '+(i+1)} disabled={busy} onClick={()=>setSections(old=>old.filter(x=>x.key!==s.key))}><Trash2 className="size-4"/></Button></div><div className="grid gap-2 sm:grid-cols-2"><div className="grid gap-2"><Label htmlFor={'import-title-'+s.key}>Title</Label><Input id={'import-title-'+s.key} value={s.title} maxLength={200} disabled={busy} onChange={e=>change(s.key,{title:e.target.value})}/></div><div className="grid gap-2"><Label htmlFor={'import-category-'+s.key}>Category</Label><Select value={s.category} disabled={busy} onValueChange={v=>change(s.key,{category:v})}><SelectTrigger id={'import-category-'+s.key}><SelectValue/></SelectTrigger><SelectContent>{categories.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div></div><Label htmlFor={'import-body-'+s.key}>Content</Label><Textarea id={'import-body-'+s.key} rows={5} value={s.content} disabled={busy} maxLength={15000} onChange={e=>change(s.key,{content:e.target.value})}/></CardContent></Card>)}<div className="flex justify-between gap-2"><Button variant="outline" disabled={busy||sections.length>=20} onClick={()=>{setSections(old=>[...old,{key:nextKey,title:'New section',category:'Experience',content:''}]);setNextKey(n=>n+1)}}><Plus className="size-4"/>Add section</Button><span className="text-xs text-muted-foreground self-center">{length.toLocaleString()} / 15,000 characters</span></div>{error&&<Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>{setSections([]);setError('')}}>Start over</Button><Button disabled={busy||!title.trim()||!sections.length||length>15000||sections.some(s=>!s.title.trim()||!s.content.trim())} onClick={()=>void save()}>{busy?'Importing…':'Create résumé'}</Button></div></div>}</DialogContent></Dialog></>;
+}

@@ -4,7 +4,7 @@
 @layer base {
   :root {
     --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
-    --font-body: Inter, "Segoe UI", system-ui, sans-serif;
+    --font-body: Roboto, "Segoe UI", system-ui, sans-serif;
     --brand: 253 73% 51%; --brand-ink: 253 66% 43%; --brand-soft: 252 91% 96%;
     --background: 225 20% 98%; --foreground: 225 18% 12%;
     --card: 0 0% 100%; --card-foreground: 225 18% 12%;
@@ -40,6 +40,7 @@
   body { @apply bg-background text-foreground; font-family: var(--font-body); letter-spacing: 0; }
   h1,h2,h3,h4,[data-heading] { font-family: var(--font-display); letter-spacing: -.025em; }
   html { scrollbar-gutter: stable; }
+  input, textarea, button, select, [role="combobox"], [role="menuitem"], [data-sonner-toast] { font-family: var(--font-body); }
 }
 /* Product-specific document, not an application UI primitive. */
 .paper { background: white; color: #222; border: 1px solid #ddd; min-height: 850px; padding: clamp(20px, 4vw, 48px); width: 100%; max-width: 790px; margin: auto; font: 13px/1.6 Georgia, serif; overflow-wrap: anywhere; }

@@ -1,0 +1,45 @@
+/* Scoped to document editors. Shared shadcn spacing, radius and color tokens unchanged. */
+.studio-root { container-type: inline-size; min-width: 0; }
+.studio-frame { min-width: 0; overflow: clip; }
+.studio-split { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; }
+.studio-editor,.studio-preview { min-width: 0; }
+.studio-preview { background: hsl(var(--muted)); }
+.studio-mobile-nav { display: flex; gap: .5rem; }
+.studio-split[data-mobile-view="edit"] .studio-preview { display: none; }
+.studio-split[data-mobile-view="preview"] .studio-editor { display: none; }
+.studio-canvas { padding: 1rem; container-type: inline-size; }
+.studio-canvas .paper { box-sizing: border-box; width: 100%; max-width: 794px; min-height: 0; aspect-ratio: 210 / 297; padding: clamp(15px, 6cqi, 60px); border: 1px solid #d4d4d8; box-shadow: 0 8px 28px rgb(0 0 0 / .09); font-size: clamp(10px, 1.9cqi, 14px); line-height: 1.6; }
+.studio-canvas .paper h2 { font-family: inherit; font-size: clamp(19px, 3.7cqi, 30px); line-height: 1.15; margin-bottom: .4em; }
+.studio-canvas .paper h3 { font-family: inherit; font-size: 1em; line-height: 1.35; }
+.paper .paper-profile { margin: 0 0 1.4em; }
+.paper .paper-contacts { color: #4b5563; font-size: .9em; margin-bottom: .7em; overflow-wrap: anywhere; }
+.paper .paper-entry { white-space: pre-wrap; margin: 0 0 1.25em; }
+.paper .paper-letter { white-space: pre-wrap; margin: 0; line-height: 1.7; }
+.paper .paper-section-heading { font-weight: 700; font-size: .9em; letter-spacing: .045em; text-transform: uppercase; margin-bottom: .65em; padding-bottom: .35em; border-bottom: 1px solid #9ca3af; }
+.paper .paper-entry-title { font-weight: 700; margin-bottom: .25em; }
+.paper-compact .paper-entry { margin-bottom: .7em; }
+.studio-canvas .paper-compact { font-size: clamp(9px, 1.7cqi, 12px); line-height: 1.35; }
+@container (min-width: 800px) {
+  .studio-split { grid-template-columns: minmax(310px, 36%) minmax(0,1fr); }
+  .studio-split[data-mobile-view] .studio-preview,.studio-split[data-mobile-view] .studio-editor { display: grid; }
+  .studio-split[data-mobile-view] .studio-preview { display: block; min-height: 100%; border-left: 1px solid hsl(var(--border)); }
+  .studio-mobile-nav { display: none; }
+  .studio-canvas { padding: 1.5rem; }
+}
+@media print {
+  .studio-root,.studio-frame,.studio-split,.studio-preview,.studio-canvas { display: block !important; container-type: normal; overflow: visible; border: 0; background: white; padding: 0; }
+  .studio-split[data-mobile-view] .studio-preview { display: block !important; border: 0; }
+  .studio-split .studio-editor { display: none !important; }
+  .studio-canvas .paper { position: static; inset: auto; max-width: none; width: 100%; min-height: 0; aspect-ratio: auto; padding: 0; border: 0; box-shadow: none; font-size: 10.5pt; }
+  .studio-canvas .paper h2 { font-size: 20pt; }
+  .studio-canvas .paper-compact { font-size: 9.5pt; }
+  .paper .paper-entry { break-inside: avoid; }
+}
+
+/* Let browser print paginate real document content in normal flow. */
+@media print {
+  #root, #root > div:has(.studio-root), main:has(.studio-root), .workspace-shell:has(.studio-root), .workspace-content:has(.studio-root) { display: block !important; width: 100%; max-width: none; min-height: 0 !important; margin: 0; padding: 0; overflow: visible; background: white; }
+  .studio-canvas .paper { margin: 0; }
+  body:has(.studio-root) { margin: 0; }
+  body:has(.studio-root) .paper { visibility: visible; }
+}

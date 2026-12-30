@@ -1,3 +1,11 @@
+## v0.9.9 — Document Studio refinement candidate
+
+- Baseline: delivered v0.9.8 ZIP, not any subsequent local modifications. No private environment files included.
+- Backend `python -m unittest discover -s tests -v`: 30 discovered, 29 passed, 1 skipped (phonenumbers unavailable), isolated SQLite / mocked authentication on Python 3.13.5. Import tests cover TXT, real generated text PDF, blank PDF, Word paragraphs/tables, size/type rejection, review with no writes, invalid category, account ownership and profile formatting. Follow-up targeted import tests passed including simulated transaction failure rollback. Installed pypdf 5.9.0 differs from deployment pin 7.4.2. Python compilation passed. No Neon contact.
+- 51 TypeScript implementation files passed syntax/transpilation and local import resolution. CSS parsed with PostCSS. Raw form-control audit outside components/ui passed. Static package/lock importer specifier match and Sonner snapshot peer resolution passed. Full dependency-backed typecheck and production build NOT executed: npm registry DNS EAI_AGAIN; pnpm absent offline. Manual Sonner lock entry documented; actual frozen install and pinned PDF tests remain gates.
+- Chromium CSS fixture (not full React rendering): desktop two-panel layout, A4 ratio, narrow edit/preview toggling via attribute, no horizontal overflow and print-mode preview visibility passed. Actual full application rendering, Google font loading, toast placement, keyboard interaction, multi-page print and live provider/deployment are unverified.
+- No schema, migrations, env examples or Vercel settings changed. Existing database and pricing untouched. No GitHub push or deployment. See DOCUMENT_STUDIO_V099.md.
+
 ## v0.9.8 — UI polish candidate
 
 - 28 backend tests discovered: 27 passed, 1 skipped (phonenumbers unavailable). No live database contacted. Python compile and 47 TypeScript/TSX transpilation checks passed; full dependency-backed frontend check pending.

@@ -4,6 +4,7 @@ const tokens=['brand','brand-ink','brand-soft','background','foreground','card',
 const colors=Object.fromEntries(tokens.map(t=>[t,`hsl(var(--${t}) / <alpha-value>)`]));
 export default {darkMode:['class', 'class'],content:['./src/**/*.{ts,tsx}'],theme:{
 	extend: {
+        fontFamily: { sans: ['var(--font-body)'], display: ['var(--font-display)'] },
 		colors: {
             ...colors,
 			sidebar: {

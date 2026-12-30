@@ -1,3 +1,7 @@
+# Capsule Hub v0.9.9 — Cohesive Document Studio
+
+See [Document Studio refinement and decisions](docs/DOCUMENT_STUDIO_V099.md). Shared responsive resume/letter editor, Sonner notifications, Roboto UI, cleaner document presentation and review-first PDF/DOCX/TXT import. New Sonner and pypdf dependencies require local dependency installation; the Sonner lockfile entry is statically reconciled but not installed here. Backend first, then frontend. No production database or environment changes. See current validation before deployment.
+
 # Capsule Hub v0.9.8 — UI polish and contact validation
 
 See [UI polish, decisions and verification](docs/UI_POLISH_V098.md). Shared headline/email/phone/location fields, unified typography and cooler neutral color tokens, shadcn controls, and shorter motion. One new backend dependency (`phonenumbers`); rebuild backend before frontend. No schema or environment changes. Full local frontend and phone-library QA required.

@@ -1,4 +1,4 @@
-# Capsule Hub development guidance (v0.9.8)
+# Capsule Hub development guidance (v0.9.9)
 
 - Preserve the current visual language: official shadcn New York primitives and semantic tokens, light/dark mode, whitespace, progressive disclosure, clear focus, keyboard interaction, accessible error states. Resume paper remains white. This is a document workspace, not an analytics dashboard. Marketing and account layouts may use the approved scoped violet accent and accessible motion; preserve existing workspace modules and data contracts. Do not redesign further without approval.
 - Stack: React/Vite/TypeScript, pnpm with committed lockfile, FastAPI, SQLAlchemy, PostgreSQL/Neon, managed Neon Auth. Keep the modular monolith. Prefer native platform conventions and existing dependencies; justify any new layer, environment variable, service or non-default setup in docs.
@@ -10,4 +10,6 @@
 
 - v0.9.7 documents use existing items JSON payloads: preserve snapshot content and require revision checks in the new editor. No physical schema changes. See docs/WORKSPACE_DOCUMENTS_V097.md for limitations, compatibility and acceptance checks. Do not treat syntax checks as a full build.
 
-- v0.9.8: use the shared contact fields and existing shadcn primitives, Space Grotesk/Inter and semantic color tokens. Preserve spacing/radius tokens. Phone validation is authoritative in FastAPI; use the manual location fallback when suggestions fail. Keep motion purposeful, short and reduced-motion-aware. See docs/UI_POLISH_V098.md.
+- v0.9.8: use the shared contact fields and existing shadcn primitives, Space Grotesk/Roboto and semantic color tokens. Preserve spacing/radius tokens. Phone validation is authoritative in FastAPI; use the manual location fallback when suggestions fail. Keep motion purposeful, short and reduced-motion-aware. See docs/UI_POLISH_V098.md.
+
+- v0.9.9: shared document editor frame, theme-aware Sonner, Roboto UI, review-first CV import. Do not add AI/OCR or silently modify profile data. Preserve snapshots, revision checks and existing schema. See docs/DOCUMENT_STUDIO_V099.md. Package changes must be verified via frozen install and full build; no public deployment until parser limits and security are tested.
