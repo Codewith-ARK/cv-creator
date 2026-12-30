@@ -1,3 +1,10 @@
+## v1.1 Vercel build fix
+
+- The account erasure dialog now uses the shared `DialogHeader`. Email verification and recovery use the existing `@neon/auth` 0.9.0 client request method for OTP endpoints omitted from its React client types.
+- Node 22.24.0 and pnpm 10.26.0 passed `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run build` and `pnpm run build:companion`. The lockfile was unchanged. The builds emitted non-blocking Tailwind utility and Rollup dependency annotation warnings.
+- All 32 backend regression tests passed on Python 3.12.16 with the repository requirements and isolated SQLite. All five Companion logic tests passed. Mocked Neon transport checks confirmed the four OTP POST paths, request bodies, credential mode and provider error response.
+- A Vercel redeployment, live Neon email delivery and recovery, and browser interaction checks remain unverified.
+
 ## v1.1 — Companion & SaaS polish candidate
 
 - Baseline: delivered v0.9.9 archive, proposed v1.0 core; reconcile any subsequent local fixes. No production DB, private env, GitHub push, release tag or deployment.

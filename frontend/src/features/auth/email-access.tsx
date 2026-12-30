@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AuthFailure, authError, ensureSuccess, type NeonClient } from './neon-client';
+import { authError, authErrorCode, ensureSuccess, type NeonClient } from './neon-client';
 import { report } from '@/lib/diagnostics';
 
 type Mode = 'signin' | 'signup' | 'verify' | 'forgot' | 'reset';
@@ -21,7 +21,7 @@ export function EmailAccess({auth, intent, initialEmail='', onAuthenticated, bus
     setBusy(true);onBusy?.(true);setError('');setMessage('');
     try {await fn();} catch(e) {
       report('neon_email_action_failed');
-      if(mode==='signin' && e instanceof AuthFailure && e.code==='EMAIL_NOT_VERIFIED') {transition('verify');setMessage('Enter your verification code, or request a new one.');}
+      if(mode==='signin' && authErrorCode(e)==='EMAIL_NOT_VERIFIED') {transition('verify');setMessage('Enter your verification code, or request a new one.');}
       else setError(authError(e,'Unable to complete this request. Check your connection and try again.'));
     } finally {setBusy(false);onBusy?.(false);}
   }
@@ -34,16 +34,17 @@ export function EmailAccess({auth, intent, initialEmail='', onAuthenticated, bus
       } else if(mode==='signin') {
         ensureSuccess(await auth.signIn.email({email:address,password}));setPassword('');await onAuthenticated();
       } else if(mode==='verify') {
-        ensureSuccess(await auth.emailOtp.verifyEmail({email:address,otp:otp.trim()}));transition('signin');setMessage('Email verified. Sign in to continue.');await onAuthenticated();
+        // Neon Auth 0.9.0 ships the OTP routes without the React client method types.
+        ensureSuccess(await auth.$fetch('/email-otp/verify-email',{method:'POST',body:{email:address,otp:otp.trim()}}));transition('signin');setMessage('Email verified. Sign in to continue.');await onAuthenticated();
       } else if(mode==='forgot') {
         // Use the provider's reset-code endpoint; never reveal whether an address exists.
-        ensureSuccess(await auth.forgetPassword.emailOtp({email:address}));transition('reset');setMessage('If an eligible account exists, a reset code will arrive by email.');
+        ensureSuccess(await auth.$fetch('/forget-password/email-otp',{method:'POST',body:{email:address}}));transition('reset');setMessage('If an eligible account exists, a reset code will arrive by email.');
       } else {
-        ensureSuccess(await auth.emailOtp.resetPassword({email:address,otp:otp.trim(),password}));transition('signin');setMessage('Password reset. Sign in with your new password.');await onAuthenticated();
+        ensureSuccess(await auth.$fetch('/email-otp/reset-password',{method:'POST',body:{email:address,otp:otp.trim(),password}}));transition('signin');setMessage('Password reset. Sign in with your new password.');await onAuthenticated();
       }
     });
   }
-  function resend(){void perform(async()=>{ensureSuccess(await auth.emailOtp.sendVerificationOtp({email:email.trim(),type:'email-verification'}));setMessage('If verification is pending, a new code will arrive by email.');});}
+  function resend(){void perform(async()=>{ensureSuccess(await auth.$fetch('/email-otp/send-verification-otp',{method:'POST',body:{email:email.trim(),type:'email-verification'}}));setMessage('If verification is pending, a new code will arrive by email.');});}
   const disabled=busy||parentBusy;
   const titles={signin:'Sign in with email',signup:'Create an account with email',verify:'Verify your email',forgot:'Request a password reset',reset:'Set a new password'};
   return <div className="grid gap-4"><h2 className="text-sm font-semibold">{titles[mode]}</h2>
