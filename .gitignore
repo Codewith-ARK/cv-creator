@@ -12,3 +12,4 @@ dist/
 *.db.*-backup
 
 .vercel/
+.neon

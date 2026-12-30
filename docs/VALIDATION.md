@@ -1,5 +1,19 @@
 # v0.9.3 validation
 
+## Approved Neon schema initialization — 30 December 2026
+
+The owner explicitly approved applying `backend/schema/001_initial_review.sql` to project `winter-brook-14970582`, branch `main` (`br-green-resonance-bmgi2vpr`), database `neondb`. A read-only preflight found only provider-managed tables under `neon_auth`, with no application tables in `public`. Immediately before execution, the target database/schema and empty public table inventory were checked again.
+
+Applied the exact existing SQL file using the direct connection and its BEGIN/COMMIT transaction. The transaction committed successfully. Post-apply read-only comparison against SQLAlchemy metadata verified all 14 application tables and their required columns, with no missing columns. Provider-managed auth tables were not modified. No account data or test records were inserted.
+
+Live checks against `https://cv-creator-eta-puce.vercel.app` then returned:
+
+- `/health`: HTTP 200, `{"status":"ok"}`.
+- `/ready`: HTTP 200, `{"status":"ready"}`.
+- `/auth/me` without credentials: HTTP 401, `{"detail":"Sign in required"}`.
+
+This resolves the observed schema_pending response. Authenticated Google sign-in, record persistence, cross-user isolation and runtime-role privileges beyond readiness remain unverified. No Neon Function has been deployed; the Function choice remains pending. Earlier entries recording no live schema execution describe the state before this explicit approval.
+
 ## Vercel manifest installation fix — 30 December 2026
 
 The user supplied runtime logs showing `ModuleNotFoundError: No module named 'fastapi'` from `index.py`. Build Logs for commit `c08681e` (Vercel CLI 69.10.0, Python 3.12, uv 0.13.9) confirmed `Installing required dependencies from pyproject.toml...`. That file declared only the entrypoint, while runtime packages were declared solely in requirements.txt. Before the fix, `uv sync --dry-run --python 3.12` resolved no application packages. Previous pip installations from requirements.txt missed this deployment path.
