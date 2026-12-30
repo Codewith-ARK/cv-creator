@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { createAuthClient } from '@neon/auth';
 import { BetterAuthReactAdapter } from '@neon/auth/react/adapters';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { AuthLayout } from '@/layouts/auth-layout';
+import { ArrowRight } from 'lucide-react';
 import Home from '@/app/page';
 import { monitoredFetch, requestReference, report } from '@/lib/diagnostics';
 
@@ -23,7 +23,9 @@ function ensureSuccess(result: unknown) {
   }
 }
 
-export function NeonConnection() {
+export type AccountIntent = 'signin' | 'signup' | 'workspace';
+
+export function NeonConnection({intent}: {intent: AccountIntent}) {
   const auth = authClient();
   const { data, isPending, error, refetch } = auth.useSession();
   const userId = data?.user.id;
@@ -51,7 +53,9 @@ export function NeonConnection() {
   useEffect(() => {
     const controller = new AbortController();
     setVerified(null);
-    if (!identity || isPending || error) { setBusy(false); return; }
+    if (isPending || error) { setBusy(false); return; }
+    if (!identity) { setBusy(false); if (intent === 'workspace') window.location.replace('/sign-in'); return; }
+    if (intent !== 'workspace') { window.location.replace('/app'); return; }
     setBusy(true); setStatus('Connecting to your workspace…');
     async function check() {
       try {
@@ -68,12 +72,12 @@ export function NeonConnection() {
     }
     void check();
     return () => controller.abort();
-  }, [identity, isPending, !!error, attempt]);
+  }, [identity, isPending, !!error, attempt, intent]);
 
   async function googleLogin() {
     setBusy(true); setStatus('');
     try {
-      ensureSuccess(await auth.signIn.social({provider:'google', callbackURL:window.location.origin + '/'}));
+      ensureSuccess(await auth.signIn.social({provider:'google', callbackURL:window.location.origin + '/app'}));
     } catch {
       report('neon_google_signin_failed');
       setStatus('Google sign-in could not start. Check the trusted origin and Google provider configuration.');
@@ -85,25 +89,26 @@ export function NeonConnection() {
     catch { report('neon_signout_failed'); throw new Error('Sign-out failed. Please retry.'); }
   }
 
-  if (!isPending && !error && identity && verified === identity)
+  if (intent === 'workspace' && !isPending && !error && identity && verified === identity)
     return <Home key={identity} managed={{getToken, signOut, label}} />;
-  return <main className="grid min-h-svh place-items-center p-6">
-    <div className="absolute right-6 top-6"><ThemeToggle /></div>
-    <Card className="w-full max-w-md">
-      <CardHeader><CardTitle>Capsule Hub</CardTitle><CardDescription>Your personal career workspace.</CardDescription></CardHeader>
-      <CardContent className="grid gap-4">
-        {isPending ? <p role="status">Loading session…</p> : error ? <>
-          <p role="alert" className="text-sm text-muted-foreground">Unable to load your authentication session. Check the connection and try again.</p>
-          <Button variant="outline" onClick={()=>void refetch()}>Retry session</Button>
-        </> : !identity ? <>
-          <Button disabled={busy} onClick={()=>void googleLogin()}>{busy ? 'Connecting…' : 'Continue with Google'}</Button>
-          {status && <p role="alert" className="text-sm text-muted-foreground">{status}</p>}
-        </> : <>
-          <p role="status" className="text-sm text-muted-foreground">{status}</p>
-          <Button variant="outline" disabled={busy} onClick={()=>setAttempt(x=>x+1)}>Retry connection</Button>
-          <Button variant="ghost" onClick={()=>void signOut().catch(()=>setStatus('Sign-out failed. Please retry.'))}>Sign out</Button>
-        </>}
-      </CardContent>
-    </Card>
-  </main>;
+  const signup = intent === 'signup';
+  return <AuthLayout>
+    <h1 className="auth-title">{identity || intent === 'workspace' ? 'Your workspace' : signup ? 'Create your workspace.' : 'Welcome back.'}</h1>
+    <p className="auth-description">{identity ? 'We are connecting your account to your career data.' : signup ? 'Start with a free account. Keep your experience ready for the next opportunity.' : 'Sign in to continue building your career.'}</p>
+    <div className="grid gap-4">
+      {isPending ? <p role="status" className="text-sm text-muted-foreground">Loading session…</p> : error ? <>
+        <p role="alert" className="text-sm text-muted-foreground">Unable to load your authentication session. Check the connection and try again.</p>
+        <Button variant="outline" onClick={()=>void refetch()}>Retry session</Button>
+      </> : identity ? <>
+        <p role="status" className="text-sm text-muted-foreground">{status || 'Opening your workspace…'}</p>
+        {intent==='workspace' && <Button variant="outline" disabled={busy} onClick={()=>setAttempt(x=>x+1)}>Retry connection</Button>}
+        <Button variant="ghost" onClick={()=>void signOut().catch(()=>setStatus('Sign-out failed. Please retry.'))}>Sign out</Button>
+      </> : intent==='workspace' ? <p role="status" className="text-sm">Opening sign-in…</p> : <>
+        <Button className="brand-button h-12 justify-between" disabled={busy} onClick={()=>void googleLogin()}><span className="inline-flex items-center gap-3"><span className="grid size-6 place-items-center rounded-full bg-white font-bold text-[#4285f4]" aria-hidden="true">G</span>{busy ? 'Connecting…' : 'Continue with Google'}</span><ArrowRight/></Button>
+        {status && <p role="alert" className="text-sm text-muted-foreground">{status}</p>}
+        <p className="text-xs text-muted-foreground">Google is currently the supported sign-in method. Email and password access is planned for a future release.</p>
+        <div className="border-t pt-5 text-sm text-muted-foreground">{signup?'Already have an account?':'New to Capsule Hub?'} <a className="brand-ink font-semibold hover:underline" href={signup?'/sign-in':'/sign-up'}>{signup?'Sign in':'Create an account'}</a></div>
+      </>}
+    </div>
+  </AuthLayout>;
 }

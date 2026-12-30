@@ -1,3 +1,11 @@
+# v0.9.4 validation
+
+- Baseline: owner-supplied December 30 archive, including the synchronized pnpm lockfile and verified Python project manifest. Backend source, migrations, SQL, dependencies, lockfile, Vercel settings and environment examples retained byte-for-byte.
+- Fresh isolated backend regression execution in available environment: **24 tests passed** (temporary SQLite / mocked provider; no production credentials loaded). Python compilation passed; all 38 TypeScript/TSX implementation files transpiled without syntax errors, marketing CSS parsed with PostCSS, and local alias imports resolved to files.
+- Full frontend install, typecheck, Vite build and browser rendering not executed: corepack pnpm is unavailable offline and npm registry DNS is blocked. The local agent must run those gates before deployment. No dependency changes; lockfile retained.
+- Hosted OAuth callback, browser session behavior, workspace actions and persistence, Docker and deployment not tested. Historical baseline checks below are not evidence of v0.9.4 success.
+- No production DB/provider contacted or schema changes made.
+
 # v0.9.3 validation
 
 ## Approved Neon schema initialization — 30 December 2026

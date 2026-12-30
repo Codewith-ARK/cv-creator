@@ -1,6 +1,6 @@
-# Capsule Hub v0.9.3 - stabilization candidate
+# Capsule Hub v0.9.4 - product experience candidate
 
-React/Vite, native shadcn/ui, FastAPI/SQLAlchemy, Neon PostgreSQL and managed Neon Auth. No product features or application schema changes in this revision. The latest deployment instructions are in [docs/DEPLOYMENT_V093.md](docs/DEPLOYMENT_V093.md); prior release guides are historical.
+React/Vite, native shadcn/ui, FastAPI/SQLAlchemy, Neon PostgreSQL and managed Neon Auth. Public marketing website, account entry routes and a workspace overview; no application schema changes. The latest deployment instructions are in [docs/DEPLOYMENT_V093.md](docs/DEPLOYMENT_V093.md); prior release guides are historical. See [v0.9.4 product experience and decisions](docs/PRODUCT_EXPERIENCE_V094.md) for routes, changes and acceptance tests.
 
 ## Updating an existing checkout
 
@@ -8,7 +8,7 @@ The repository includes `frontend/pnpm-lock.yaml`; preserve it and use frozen in
 
 ## Local development
 
-With the lockfile present, `docker compose up --build` starts a local SQLite workspace at http://localhost:3000 and API at http://localhost:8000. No cloud credentials are required. Only explicitly enabled local SQLite initialization is permitted; production never runs DDL. Do not use `docker compose down -v` on a database you intend to retain.
+With the lockfile present, `docker compose up --build` starts a local SQLite-backed site at http://localhost:3000 (public landing) and http://localhost:3000/app (workspace) and API at http://localhost:8000. No cloud credentials are required. Only explicitly enabled local SQLite initialization is permitted; production never runs DDL. Do not use `docker compose down -v` on a database you intend to retain.
 
 For native development, see the deployment guide. Frontend uses pnpm 10.26.0 via Corepack, `pnpm install --frozen-lockfile`, `pnpm run dev`. `pnpm run build` runs TypeScript checking and Vite. Backend uses Python 3.12 and requirements.txt; `python -m unittest discover -s tests -v` runs isolated tests (requires httpx).
 
@@ -18,4 +18,4 @@ Use two Vercel projects rooted at `backend` and `frontend`. Use FastAPI's native
 
 ## Validation
 
-Local stabilization checks passed on Node 22.24.0/pnpm 10.26.0 and Python 3.12.14: frozen dependency installation, TypeScript, Vite production build and all 23 backend tests. The backend suite also passes on Python 3.14.2. Vite reports dependency-comment and bundle-size warnings. Docker/container checks, browser QA, actual Vercel deployment and live Neon sign-in remain unverified. See [validation](docs/VALIDATION.md) and [decision log](docs/DECISIONS_V093.md).
+Local stabilization checks passed on Node 22.24.0/pnpm 10.26.0 and Python 3.12.14: frozen dependency installation, TypeScript, Vite production build and all 24 backend tests (after the manifest fix). An earlier 23-test baseline also passed on Python 3.14.2. Vite reports dependency-comment and bundle-size warnings. Those results are historical for the supplied baseline. v0.9.4 needs a fresh full frontend build and browser/hosted verification. See [validation](docs/VALIDATION.md) and [decision log](docs/DECISIONS_V093.md).
