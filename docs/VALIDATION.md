@@ -1,3 +1,13 @@
+## v0.9.5 — current release candidate
+
+- Baseline: delivered v0.9.4 archive; no later local validation results supplied.
+- Backend unittest suite: 25/25 passed on isolated SQLite with existing installed dependencies, including new profile/experience/education/project/skills/resume onboarding contract test and cross-user rejection. Runtime backend unchanged.
+- 42 TypeScript/TSX source files transpiled without syntax errors (not a dependency-backed typecheck).
+- Corepack pnpm 10.26.0 download failed with DNS EAI_AGAIN for registry.npmjs.org. Full frontend typecheck/build, exact SDK declarations, browser QA, live Google/email OTP/recovery and Vercel/Neon remain unverified.
+- No new dependencies or env variables; lockfile unchanged. No production SQL or deployment. See ACCOUNT_EXPERIENCE_V095.md for operator settings and local agent checklist.
+
+---
+
 # v0.9.4 validation
 
 - Baseline: owner-supplied December 30 archive, including the synchronized pnpm lockfile and verified Python project manifest. Backend source, migrations, SQL, dependencies, lockfile, Vercel settings and environment examples retained byte-for-byte.

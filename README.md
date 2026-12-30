@@ -1,3 +1,7 @@
+## v0.9.5 — Account experience
+
+Managed email/password, OTP verification/recovery, account settings and three-step guided setup are implemented in source. See [account configuration and validation](docs/ACCOUNT_EXPERIENCE_V095.md) before deploying. No new environment variables or database migrations. Full dependency-backed frontend build and live provider tests remain pending.
+
 # Capsule Hub v0.9.4 - product experience candidate
 
 React/Vite, native shadcn/ui, FastAPI/SQLAlchemy, Neon PostgreSQL and managed Neon Auth. Public marketing website, account entry routes and a workspace overview; no application schema changes. The latest deployment instructions are in [docs/DEPLOYMENT_V093.md](docs/DEPLOYMENT_V093.md); prior release guides are historical. See [v0.9.4 product experience and decisions](docs/PRODUCT_EXPERIENCE_V094.md) for routes, changes and acceptance tests.

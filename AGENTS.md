@@ -1,4 +1,4 @@
-# Capsule Hub development guidance (v0.9.4)
+# Capsule Hub development guidance (v0.9.5)
 
 - Preserve the current visual language: official shadcn New York primitives and semantic tokens, light/dark mode, whitespace, progressive disclosure, clear focus, keyboard interaction, accessible error states. Resume paper remains white. This is a document workspace, not an analytics dashboard. Marketing and account layouts may use the approved scoped violet accent and accessible motion; preserve existing workspace modules and data contracts. Do not redesign further without approval.
 - Stack: React/Vite/TypeScript, pnpm with committed lockfile, FastAPI, SQLAlchemy, PostgreSQL/Neon, managed Neon Auth. Keep the modular monolith. Prefer native platform conventions and existing dependencies; justify any new layer, environment variable, service or non-default setup in docs.
@@ -6,4 +6,4 @@
 - No production DDL, recurring migrations, or schema modifications without explicit review and approval. SQLite legacy auth is for local loopback development only; hosted mode uses Neon Auth. Verify signed session JWTs against the branch JWKS and expected claims; never merge identities by email or trust client-supplied user IDs.
 - Pricing remains a server-controlled read-only Free/Pro catalog. No checkout, paid entitlements, feature locks, or paid infrastructure until approved. No new AI, caching or microservice dependencies for speculative requirements.
 - Use Vercel's native FastAPI and Vite builds. Keep private credentials server-side; frontend variables are public. Keep logs sanitized and request IDs useful. Do not disable frozen lockfile checks or exclude broken code to make builds green.
-- Run actual dependency installation, typecheck, build and backend regression tests before claiming success. Document failures and unverified integration checks. Never contact production databases in CI. Current reference: docs/PRODUCT_EXPERIENCE_V094.md and docs/DEPLOYMENT_V093.md. Older guides are historical.
+- Run actual dependency installation, typecheck, build and backend regression tests before claiming success. Document failures and unverified integration checks. Never contact production databases in CI. Current reference: docs/ACCOUNT_EXPERIENCE_V095.md, docs/PRODUCT_EXPERIENCE_V094.md and docs/DEPLOYMENT_V093.md. Older guides are historical.

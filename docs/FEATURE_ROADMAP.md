@@ -1,3 +1,7 @@
+## v0.9.5 status
+
+Account lifecycle and three-step onboarding source candidate delivered; pending full SDK-backed typecheck/build and live provider/browser checks. See [account experience](ACCOUNT_EXPERIENCE_V095.md). Next: v0.9.6 Career Vault and workspace refinement after verification. Document Studio persistence remains a separately reviewed milestone.
+
 > Current release sequence: [v0.9.4 product experience plan](PRODUCT_EXPERIENCE_V094.md#release-sequence-approved-experience-proposed-implementation-boundaries). Historical implementation groups below are preserved for context.
 
 > Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.3 deployment guide](DEPLOYMENT_V093.md). Database approval requirements still apply.

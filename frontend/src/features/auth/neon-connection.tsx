@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { createAuthClient } from '@neon/auth';
-import { BetterAuthReactAdapter } from '@neon/auth/react/adapters';
+import { authClient, ensureSuccess } from './neon-client';
+import { EmailAccess } from './email-access';
+import { AccountSettings } from './account-settings';
 import { Button } from '@/components/ui/button';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { ArrowRight } from 'lucide-react';
@@ -8,22 +9,7 @@ import Home from '@/app/page';
 import { monitoredFetch, requestReference, report } from '@/lib/diagnostics';
 
 const API = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
-// Construct lazily: local preview does not need a Neon project.
-function makeClient(url: string) {
-  return createAuthClient(url, { adapter: BetterAuthReactAdapter({fetchOptions:{credentials:'include'}}), allowAnonymous: false });
-}
-let client: ReturnType<typeof makeClient> | undefined;
-function authClient() {
-  return client ??= makeClient(import.meta.env.VITE_NEON_AUTH_URL);
-}
-
-function ensureSuccess(result: unknown) {
-  if (result && typeof result === 'object' && 'error' in result && result.error) {
-    throw new Error('Authentication request failed');
-  }
-}
-
-export type AccountIntent = 'signin' | 'signup' | 'workspace';
+export type AccountIntent = 'signin' | 'signup' | 'workspace' | 'account' | 'verify' | 'forgot' | 'reset';
 
 export function NeonConnection({intent}: {intent: AccountIntent}) {
   const auth = authClient();
@@ -31,10 +17,15 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
   const userId = data?.user.id;
   const sessionId = data?.session.id;
   const label = data?.user.email || data?.user.name || 'Account';
+  const protectedRoute = intent === 'workspace' || intent === 'account';
+  const recoveryRoute = intent === 'verify' || intent === 'forgot' || intent === 'reset';
   const identity = userId && sessionId ? `${userId}:${sessionId}` : null;
+  const [sessionResolved, setSessionResolved] = useState(false);
+  useEffect(()=>{if(!isPending)setSessionResolved(true)},[isPending]);
   const [verified, setVerified] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [emailBusy,setEmailBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   async function getToken(): Promise<string | null> {
@@ -54,8 +45,10 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
     const controller = new AbortController();
     setVerified(null);
     if (isPending || error) { setBusy(false); return; }
-    if (!identity) { setBusy(false); if (intent === 'workspace') window.location.replace('/sign-in'); return; }
-    if (intent !== 'workspace') { window.location.replace('/app'); return; }
+    if (!identity) { setBusy(false); if (protectedRoute) window.location.replace('/sign-in'); return; }
+    if (recoveryRoute) { setBusy(false); return; }
+    if (!protectedRoute) { window.location.replace(data?.user.emailVerified === false ? '/verify-email' : '/app'); return; }
+    if (data?.user.emailVerified === false) { window.location.replace('/verify-email'); return; }
     setBusy(true); setStatus('Connecting to your workspace…');
     async function check() {
       try {
@@ -72,7 +65,7 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
     }
     void check();
     return () => controller.abort();
-  }, [identity, isPending, !!error, attempt, intent]);
+  }, [identity, isPending, !!error, attempt, intent, data?.user.emailVerified]);
 
   async function googleLogin() {
     setBusy(true); setStatus('');
@@ -85,28 +78,30 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
   }
 
   async function signOut() {
-    try { ensureSuccess(await auth.signOut()); setVerified(null); setStatus(''); await refetch(); }
+    try { ensureSuccess(await auth.signOut()); setVerified(null); setStatus(''); await refetch(); window.location.replace('/sign-in'); }
     catch { report('neon_signout_failed'); throw new Error('Sign-out failed. Please retry.'); }
   }
 
-  if (intent === 'workspace' && !isPending && !error && identity && verified === identity)
+  if (intent === 'workspace' && !isPending && !error && identity && data?.user.emailVerified !== false && verified === identity)
     return <Home key={identity} managed={{getToken, signOut, label}} />;
+  if (intent === 'account' && !isPending && !error && data?.user && identity && data?.user.emailVerified !== false && verified === identity) return <AccountSettings auth={auth} user={data.user} onRefresh={async()=>{await refetch()}} onSignOut={signOut}/>;
   const signup = intent === 'signup';
+  if (recoveryRoute && (sessionResolved || !isPending) && !error) return <AuthLayout><h1 className="auth-title">{intent==='verify'?'Verify your email.':'Recover your account.'}</h1><p className="auth-description">Your email codes are issued and verified by Neon Auth.</p><EmailAccess auth={auth} intent={intent} initialEmail={data?.user.email||''} onAuthenticated={async()=>{await refetch()}}/>{identity&&<Button className="mt-4" variant="ghost" asChild><a href="/app">Return to workspace</a></Button>}</AuthLayout>;
   return <AuthLayout>
-    <h1 className="auth-title">{identity || intent === 'workspace' ? 'Your workspace' : signup ? 'Create your workspace.' : 'Welcome back.'}</h1>
+    <h1 className="auth-title">{identity || protectedRoute ? 'Your workspace' : signup ? 'Create your workspace.' : 'Welcome back.'}</h1>
     <p className="auth-description">{identity ? 'We are connecting your account to your career data.' : signup ? 'Start with a free account. Keep your experience ready for the next opportunity.' : 'Sign in to continue building your career.'}</p>
     <div className="grid gap-4">
-      {isPending ? <p role="status" className="text-sm text-muted-foreground">Loading session…</p> : error ? <>
+      {isPending && (protectedRoute || !sessionResolved) ? <p role="status" className="text-sm text-muted-foreground">Loading session…</p> : error ? <>
         <p role="alert" className="text-sm text-muted-foreground">Unable to load your authentication session. Check the connection and try again.</p>
         <Button variant="outline" onClick={()=>void refetch()}>Retry session</Button>
-      </> : identity ? <>
+      </> : identity && !recoveryRoute ? <>
         <p role="status" className="text-sm text-muted-foreground">{status || 'Opening your workspace…'}</p>
-        {intent==='workspace' && <Button variant="outline" disabled={busy} onClick={()=>setAttempt(x=>x+1)}>Retry connection</Button>}
+        {protectedRoute && <Button variant="outline" disabled={busy} onClick={()=>setAttempt(x=>x+1)}>Retry connection</Button>}
         <Button variant="ghost" onClick={()=>void signOut().catch(()=>setStatus('Sign-out failed. Please retry.'))}>Sign out</Button>
-      </> : intent==='workspace' ? <p role="status" className="text-sm">Opening sign-in…</p> : <>
-        <Button className="brand-button h-12 justify-between" disabled={busy} onClick={()=>void googleLogin()}><span className="inline-flex items-center gap-3"><span className="grid size-6 place-items-center rounded-full bg-white font-bold text-[#4285f4]" aria-hidden="true">G</span>{busy ? 'Connecting…' : 'Continue with Google'}</span><ArrowRight/></Button>
+      </> : protectedRoute ? <p role="status" className="text-sm">Opening sign-in…</p> : <>
+        <Button className="brand-button h-12 justify-between" disabled={busy||emailBusy} onClick={()=>void googleLogin()}><span className="inline-flex items-center gap-3"><span className="grid size-6 place-items-center rounded-full bg-white font-bold text-[#4285f4]" aria-hidden="true">G</span>{busy ? 'Connecting…' : 'Continue with Google'}</span><ArrowRight/></Button>
         {status && <p role="alert" className="text-sm text-muted-foreground">{status}</p>}
-        <p className="text-xs text-muted-foreground">Google is currently the supported sign-in method. Email and password access is planned for a future release.</p>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border"/>or use email<div className="h-px flex-1 bg-border"/></div><EmailAccess auth={auth} intent={signup?'signup':'signin'} busy={busy} onBusy={setEmailBusy} onAuthenticated={async()=>{await refetch()}}/>
         <div className="border-t pt-5 text-sm text-muted-foreground">{signup?'Already have an account?':'New to Capsule Hub?'} <a className="brand-ink font-semibold hover:underline" href={signup?'/sign-in':'/sign-up'}>{signup?'Sign in':'Create an account'}</a></div>
       </>}
     </div>

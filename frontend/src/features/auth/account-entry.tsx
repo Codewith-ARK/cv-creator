@@ -17,7 +17,7 @@ function LocalEntry({intent}: {intent: AccountIntent}) {
 }
 
 export default function AccountEntry({intent}: {intent: AccountIntent}) {
-  if (mode === 'legacy' && local) return <LocalEntry intent={intent}/>;
+  if (mode === 'legacy' && local) return ['signin','signup','workspace'].includes(intent) ? <LocalEntry intent={intent}/> : <AuthLayout><h1 className="auth-title">Managed account feature</h1><p className="auth-description">Email verification, recovery and account settings require Neon Auth. Local SQLite accounts are for development only.</p><Button asChild><a href="/app">Return to workspace</a></Button></AuthLayout>;
   const issues: string[] = [];
   if (mode !== 'neon') issues.push('VITE_AUTH_MODE');
   try { const u = new URL(authUrl || ''); if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash || !u.pathname.replace(/\/$/, '').endsWith('/auth')) throw new Error(); } catch { issues.push('VITE_NEON_AUTH_URL'); }
