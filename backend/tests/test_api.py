@@ -1,4 +1,4 @@
-import os, tempfile, unittest
+import atexit, os, tempfile, unittest
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -7,6 +7,16 @@ os.environ['DATABASE_URL']='sqlite:///'+str(Path(folder.name)/'test.db')
 os.environ['JWT_SECRET']='test-key-not-for-deployment-1234567890'
 from app.main import app
 from app.migrate import migrate
+from app.models import engine
+
+def cleanup_database():
+    # Other test modules share this fixture, so release it after the full run.
+    try:
+        engine.dispose()
+    finally:
+        folder.cleanup()
+
+atexit.register(cleanup_database)
 migrate()  # isolated temporary SQLite database only
 
 class TestAPI(unittest.TestCase):

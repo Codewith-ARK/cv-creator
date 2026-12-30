@@ -1,10 +1,12 @@
-> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.2 Neon Auth deployment](DEPLOYMENT_V092.md). Database approval requirements still apply.
+> Historical document: any Clerk setup or earlier deployment instructions are superseded by [v0.9.3 deployment guide](DEPLOYMENT_V093.md). Database approval requirements still apply.
 
 # Capsule Hub — feature roadmap
 
 Status: reference and prioritization document, not authorization to implement. Scope is frozen to core product until explicitly expanded. Release labels are proposals, not deadlines. All optional ideas require a separate review. The current baseline is cv-creator main at 4de9e26d078d7a9f982fa7c2a7b101202e8b46b0.
 
 ## Product model
+
+Current status (30 December 2026): stabilization and hosted verification are the next milestone. Managed Neon Auth is the active provider. Typed Career Vault CRUD, basic capsules and a live-reference resume preview exist; the Document Studio, snapshots, conflict protection, DOCX and portability described below remain incomplete. Historical release labels are planning groups, not evidence that those features shipped. See [current project review](PROJECT_REVIEW_2026-12-30.md) and [validation](VALIDATION.md).
 
 Enter professional data once; reuse, tailor, and export it without silently changing past documents.
 
@@ -31,7 +33,7 @@ flowchart TD
 | v0.11 | Extension authentication, role selection, autofill/copy answers, user review before submission | Chrome extension integration tests; no broad host permissions or automatic submission |
 | v1.0 | Accessibility, responsive layout, security and performance tests, deployable containers, restore drill, privacy and private beta | Full release checklist and explicit production migration/deployment approval |
 
-Account verification and recovery should use Clerk's configured sign-in methods, not a duplicate password system. Google sign-in is the primary entry; email fallback/recovery, device/session management and any production-only Clerk features require verification against the selected free tier. Existing account linking requires verified control of both identities; never infer it from matching email alone.
+Account verification and recovery should use managed Neon Auth's configured sign-in methods, not a duplicate password system. Google sign-in is the primary entry; email fallback/recovery and device/session management require provider verification before being promised. Existing account linking requires verified control of both identities; never infer it from matching email alone. Clerk references in historical release rows describe superseded implementation stages.
 
 ### Core requirements by area
 
@@ -63,7 +65,7 @@ Keep the existing New York shadcn design and semantic tokens, light/dark themes 
 flowchart LR
     Web[React Vite] --> API[FastAPI modular monolith]
     Ext[Chrome extension] --> API
-    Web --> Auth[Clerk]
+    Web --> Auth[Neon Auth]
     Ext --> Auth
     Auth -. signed session .-> API
     API --> DB[Neon PostgreSQL]

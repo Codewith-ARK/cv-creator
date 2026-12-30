@@ -35,14 +35,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Enable pinned pnpm
+        run: corepack enable
       - name: Install frontend dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
-      - name: Typecheck and build with synthetic public config
-        env:
-          CAPSULE_CHECK_DEPLOY_ENV: '1'
-          VITE_AUTH_MODE: neon
-          VITE_API_URL: https://api.example.invalid
-          VITE_NEON_AUTH_URL: https://auth.example.invalid/neondb/auth
-          VITE_LOCAL_PREVIEW: 'false'
-        run: npm run build
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck and build
+        run: pnpm run build

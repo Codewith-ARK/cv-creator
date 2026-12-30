@@ -1,7 +1,6 @@
 """Privacy-safe logs. Never emit headers, tokens, SQL, request bodies or exception text."""
 import json
 import logging
-import os
 import time
 import traceback
 from pathlib import Path

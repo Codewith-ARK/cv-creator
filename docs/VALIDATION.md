@@ -1,17 +1,52 @@
-# v0.9.2 validation
+# v0.9.3 validation
 
-## Executed in isolated local environment
+## Stabilization implementation — 30 December 2026
 
-- `python -m unittest discover -s tests -v` (Python 3.13 environment): 22 tests passed. Includes existing CRUD, billing, data ownership, migration/readiness guards, local initialization, diagnostics, account mapping, Ed25519 signature verification with generated keys, wrong issuer/audience, anonymous/banned/expired claims, wrong keys, unknown kid, disallowed algorithm, and simulated JWKS outage. The Neon HTTP transport and PostgreSQL account provisioning path were mocked; the signature verification used real generated keys.
-- Python compilation of app and Vercel entrypoint passed.
-- TypeScript transpileModule syntax checks: 32 source/config files, zero syntax diagnostics. This is not dependency-backed typechecking.
-- Compose and both workflow YAML files parsed successfully.
-- PostgreSQL review SQL is byte-identical to v0.9.1; migration source files unchanged.
-- Active backend, frontend and workflow sources contain no Clerk references. Historical docs marked superseded.
+Work is on `stabilization/v093`; pre-existing user changes were preserved. Removed 20 unchanged tracked historical files identified by LOCAL_AGENT_HANDOFF.md, including the obsolete Clerk component causing TS2307. Kept the tracked lockfile, managed Neon Auth, `next-themes`, schema/models, migration revisions and document data contracts.
 
-## Not executed / blockers
+Fixed `PermissionError: [WinError 32]` by closing SQLite backup/test connections explicitly in `app/migrate.py` and `tests/test_migration.py`, then disposing the shared test engine before temporary-directory cleanup at process exit in `tests/test_api.py`. The existing migration test still checks backup contents, preserved records and repeated migration execution. Corrected current setup/history pointers and local-only extension guidance without changing the visual design.
 
-- npm registry DNS returned EAI_AGAIN. No dependency-backed Vite build, npm lockfile generation, or actual SDK package execution was possible. SDK version and API usage were checked against official package/docs; CI will run the full build after the user pushes.
-- No real Neon database/JWKS, Google OAuth, session cookies, Vercel deployment, Docker image build, or GitHub Actions run was performed. Actual browser login/refresh/logout and two-account access need staging verification.
-- Cross-site cookie restrictions may require a same-origin proxy or shared parent domain. JWT revocation is bounded by token expiry; no immediate server-side revocation added. Google-only managed login in this revision; email/password, account lifecycle and extension integration remain incomplete.
-- No PostgreSQL schema changes, production connections, GitHub pushes or paid services initiated. Local SQLite tests created only isolated temporary files.
+Executed after the fixes:
+
+| Command/check | Result |
+|---|---|
+| Node 22.24.0, pnpm 10.26.0: `pnpm install --frozen-lockfile` (`CI=true`) | Passed; tracked lockfile unchanged |
+| Node 22.24.0: `pnpm run typecheck` | Passed; the original TS2307 is resolved by removing obsolete source, with no compiler exclusions or Clerk dependency |
+| Node 22.24.0: `pnpm run build` | Passed; 1,960 modules transformed and production `dist` generated |
+| Python 3.12.14: fresh `uv venv --python 3.12 .venv/py312`, `uv pip install --python .venv/py312/Scripts/python.exe -r requirements.txt httpx` | Passed; application requirements unchanged |
+| Python 3.12.14: `python -W error::ResourceWarning -m unittest discover -s tests -v` | **23 tests passed**; no locked-file cleanup failures or ignored-exception tracebacks |
+| Python 3.14.2: same full suite with ResourceWarning promoted to errors | **23 tests passed**; confirms the previously failing Windows runtime is fixed too |
+| Python 3.12.14: `python -m compileall -q app index.py`; `uv pip check --python .venv/py312/Scripts/python.exe` | Passed; all 30 installed packages compatible |
+| `git diff --check`; lockfile/schema/model/migration-revision diff checks | Passed; protected data/schema files unchanged |
+
+Frontend commands used `npm exec --yes --package=node@22 -- corepack pnpm@10.26.0 ...` to run the project's supported Node version without replacing the system Node installation. Python 3.12 is in an ignored development environment; no new runtime dependency or project environment variable was introduced. Full backend outputs are in ignored `.venv/stabilization-tests312.log` and `.venv/stabilization-tests314.log`.
+
+Vite emitted non-failing Rollup warnings about comment annotations in transitive Zod 4 code and a JavaScript chunk above 500 kB (778.45 kB, 237.14 kB gzip). No warning thresholds, typechecks or dependency checks were disabled. Bundle profiling/code splitting remains a measured performance follow-up, not a failed build.
+
+Backend tests explicitly used development/legacy mode, initialization off, temporary SQLite and mocked provider transport. Docker is unavailable on PATH; Docker builds and container smoke tests remain pending. Browser rendering/accessibility, GitHub Actions, PostgreSQL, hosted Google sign-in/cookies and Vercel deployment remain unverified. No production database/service was contacted, no schema changed, and no deployment or Git push occurred.
+
+## Local project review — 30 December 2026
+
+Current-checkout evidence below supplements the historical environment results. See [project review and TODOs](PROJECT_REVIEW_2026-12-30.md). Existing application/configuration changes were preserved; no proposed cleanup or feature fix was applied during the review.
+
+- Windows environment: Node 24.15.0 and Python 3.14.2; supported Node 22/Python 3.12 checks remain pending. Docker was unavailable on PATH.
+- Actual frontend installation passed with `CI=true` and `corepack pnpm@10.26.0 install --frozen-lockfile`. The tracked lockfile was accepted and is unchanged. An initial unqualified install aborted on noninteractive modules-directory recreation; the explicit pinned invocation resolved that tooling issue without disabling frozen checks.
+- `corepack pnpm@10.26.0 run typecheck` and `corepack pnpm@10.26.0 run build` both failed at `src/features/auth/clerk-connection.tsx(2,58): error TS2307: Cannot find module '@clerk/react' or its corresponding type declarations.` This is the obsolete file identified by LOCAL_AGENT_HANDOFF.md; Vite bundling was not reached. Proposed correction: verify/remove the obsolete tracked file as part of the documented cleanup, then rerun the standard checks. No source exclusion or Clerk dependency was added.
+- Created ignored `backend/.venv`; actual `python -m pip install -r requirements.txt httpx` passed. `python -m pip check` and `python -m compileall -q app index.py` passed.
+- Backend suite ran with explicit `CAPSULE_ENV=development`, `CAPSULE_AUTH_MODE=legacy`, `CAPSULE_LOCAL_INIT=false`, and no Vercel deployment marker: **23 tests run, 22 passed, 1 error**. `test_adopt_existing_v04` errored on temporary-directory cleanup with `PermissionError: [WinError 32]` for open `legacy.db`; another temporary `test.db` cleanup error occurred at interpreter exit. Review explicit SQLite connection closure in `tests/test_migration.py` / `app/migrate.py` and engine/fixture cleanup in `tests/test_api.py`. No fix or post-fix rerun is claimed. Full local output is in ignored `backend/.venv/review-tests.log`.
+- Tests used temporary SQLite and mocked provider transport. No live PostgreSQL database, production service or provider was contacted. No DDL approval, deployment or Git push occurred. Browser/OAuth, Docker, GitHub Actions and live Vercel/Neon checks remain unverified.
+
+## Historical archive-environment results
+
+- Verified correspondence of the 111 source files in previous archive with the current GitHub baseline (normalized Git blob hashes). Additional stale files identified and excluded. Existing tracked lockfile inspected but not transferred.
+- 23 backend unittest cases passed using installed local Python dependencies and isolated SQLite. Includes new dependency-free config check using `python -S`, positive and negative configuration and secret redaction. Existing ownership, provisioning, JWT, pricing, readiness, migration safeguards and data tests retained.
+- Python compileall completed for `app` and `index.py`.
+- No PostgreSQL or remote provider was contacted. SQL schema, models, existing migrations, pricing catalog and document/career business logic unchanged.
+
+## Historical pending handoff (superseded by current results above)
+
+- Restore actual `frontend/pnpm-lock.yaml` from current repository, install using pnpm 10.26.0 and verify frozen lockfile compatibility.
+- Full TypeScript, Vite production build, Docker integration and GitHub Actions run.
+- Live Vercel deployment, Neon readiness, Google OAuth, refresh/logout, data persistence, browser cookie behavior.
+
+The container could not clone GitHub (DNS unavailable) and has no pnpm installed. No dependency-backed frontend build is claimed. Backend tests used available installed dependencies on Python 3.13, not a new isolated Python 3.12 installation. Tests emitted SQLite ResourceWarnings on 3.13, which did not fail the suite; investigate locally if they persist. No database schema modifications or pushes executed.

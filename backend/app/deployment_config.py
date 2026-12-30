@@ -1,11 +1,11 @@
 """Pure deployment validation; no DB access and no secret values in errors."""
-from urllib.parse import urlsplit
-from sqlalchemy.engine import make_url
+from urllib.parse import parse_qs, urlsplit
 
 
 def https_url(value, *, path_allowed=False):
     try:
         p = urlsplit(value)
+        _ = p.port
         return (p.scheme == 'https' and bool(p.hostname) and not p.username and not p.password
                 and (path_allowed or not p.path) and not p.query and not p.fragment
                 and '*' not in value and not any(c.isspace() for c in value))
@@ -39,12 +39,19 @@ def configuration_issues(env):
     if env.get('CAPSULE_AUTH_MODE') != 'neon': issues.append('CAPSULE_AUTH_MODE')
     if env.get('CAPSULE_LOCAL_INIT', 'false') != 'false': issues.append('CAPSULE_LOCAL_INIT')
     try:
-        url = make_url(env.get('DATABASE_URL', ''))
-        if url.get_backend_name() not in ('postgres', 'postgresql') or not url.host or not url.database or not url.username or not url.password:
+        # Validate URL shape only; SQLAlchemy parses and connects at runtime.
+        raw = env.get('DATABASE_URL', '')
+        url = urlsplit(raw)
+        if (url.scheme not in ('postgres', 'postgresql', 'postgresql+psycopg')
+                or not url.hostname or not url.path.strip('/') or not url.username
+                or not url.password or url.fragment or any(c.isspace() for c in raw)):
             raise ValueError()
-        if (url.host or '').lower().endswith('.neon.tech') and url.query.get('sslmode') not in ('require', 'verify-ca', 'verify-full'):
-            raise ValueError()
-    except Exception:
+        _ = url.port  # Reject malformed ports.
+        if url.hostname.lower().endswith('.neon.tech'):
+            modes = parse_qs(url.query, keep_blank_values=True).get('sslmode', [])
+            if len(modes) != 1 or modes[0] not in ('require', 'verify-ca', 'verify-full'):
+                raise ValueError()
+    except (ValueError, TypeError):
         issues.append('DATABASE_URL')
     origins = {s.strip() for s in env.get('CORS_ORIGINS','').split(',') if s.strip()}
     if not origins or not all(https_origin(x) for x in origins): issues.append('CORS_ORIGINS')

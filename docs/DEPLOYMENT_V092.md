@@ -1,3 +1,5 @@
+> Historical deployment guide: use [v0.9.3 deployment](DEPLOYMENT_V093.md) for current build and runtime settings.
+
 # Capsule Hub v0.9.2 — Neon Auth deployment and recovery
 
 ## What changed
