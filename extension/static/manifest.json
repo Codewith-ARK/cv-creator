@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Capsule Companion",
+  "version": "1.1.0",
+  "description": "Review and fill your own career information on permitted application pages.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://cv-creator-eta-puce.vercel.app/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open Capsule Companion",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "companion.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://cv-creator-frontend.vercel.app/companion/connect*"
+      ],
+      "js": [
+        "connect.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

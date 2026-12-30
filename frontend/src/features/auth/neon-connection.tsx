@@ -8,6 +8,7 @@ import { ArrowRight } from 'lucide-react';
 import Home from '@/app/page';
 import { monitoredFetch, requestReference, report } from '@/lib/diagnostics';
 
+function accountReturn(consume=true){try{const value=sessionStorage.getItem('capsule:account-return');if(consume)sessionStorage.removeItem('capsule:account-return');return value==='/account'||value==='/account#feedback'?value:'/app'}catch{return '/app'}}
 const API = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 export type AccountIntent = 'signin' | 'signup' | 'workspace' | 'account' | 'verify' | 'forgot' | 'reset';
 
@@ -45,9 +46,9 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
     const controller = new AbortController();
     setVerified(null);
     if (isPending || error) { setBusy(false); return; }
-    if (!identity) { setBusy(false); if (protectedRoute) window.location.replace('/sign-in'); return; }
+    if (!identity) { setBusy(false); if (protectedRoute) {if(intent==='account')try{sessionStorage.setItem('capsule:account-return',location.hash==='#feedback' ? '/account#feedback':'/account')}catch{} window.location.replace('/sign-in');} return; }
     if (recoveryRoute) { setBusy(false); return; }
-    if (!protectedRoute) { window.location.replace(data?.user.emailVerified === false ? '/verify-email' : '/app'); return; }
+    if (!protectedRoute) { window.location.replace(data?.user.emailVerified === false ? '/verify-email' : accountReturn()); return; }
     if (data?.user.emailVerified === false) { window.location.replace('/verify-email'); return; }
     setBusy(true); setStatus('Connecting to your workspace…');
     async function check() {
@@ -58,7 +59,7 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
         if (!res.ok) throw new Error((res.status === 503 ? 'Workspace unavailable. Check API readiness and configuration.' : `Session verification failed (${res.status}).`) + (requestReference(res) ? ' Reference: '+requestReference(res) : ''));
         const account = await res.json();
         if (account.auth_mode !== 'neon' || !Number.isInteger(account.id)) throw new Error('Unexpected API response.');
-        if (!controller.signal.aborted) setVerified(identity);
+        if (!controller.signal.aborted) {setVerified(identity);if(intent==='account')accountReturn();}
       } catch(e) {
         if (!controller.signal.aborted) { report('neon_workspace_connection_failed'); setStatus(e instanceof Error ? e.message : 'Connection failed.'); }
       } finally { if (!controller.signal.aborted) setBusy(false); }
@@ -70,7 +71,7 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
   async function googleLogin() {
     setBusy(true); setStatus('');
     try {
-      ensureSuccess(await auth.signIn.social({provider:'google', callbackURL:window.location.origin + '/app'}));
+      ensureSuccess(await auth.signIn.social({provider:'google', callbackURL:window.location.origin + accountReturn(false)}));
     } catch {
       report('neon_google_signin_failed');
       setStatus('Google sign-in could not start. Check the trusted origin and Google provider configuration.');
@@ -84,7 +85,7 @@ export function NeonConnection({intent}: {intent: AccountIntent}) {
 
   if (intent === 'workspace' && !isPending && !error && identity && data?.user.emailVerified !== false && verified === identity)
     return <Home key={identity} managed={{getToken, signOut, label}} />;
-  if (intent === 'account' && !isPending && !error && data?.user && identity && data?.user.emailVerified !== false && verified === identity) return <AccountSettings auth={auth} user={data.user} onRefresh={async()=>{await refetch()}} onSignOut={signOut}/>;
+  if (intent === 'account' && !isPending && !error && data?.user && identity && data?.user.emailVerified !== false && verified === identity) return <AccountSettings auth={auth} user={data.user} getToken={getToken} onRefresh={async()=>{await refetch()}} onSignOut={signOut}/>;
   const signup = intent === 'signup';
   if (recoveryRoute && (sessionResolved || !isPending) && !error) return <AuthLayout><h1 className="auth-title">{intent==='verify'?'Verify your email.':'Recover your account.'}</h1><p className="auth-description">Your email codes are issued and verified by Neon Auth.</p><EmailAccess auth={auth} intent={intent} initialEmail={data?.user.email||''} onAuthenticated={async()=>{await refetch()}}/>{identity&&<Button className="mt-4" variant="ghost" asChild><a href="/app">Return to workspace</a></Button>}</AuthLayout>;
   return <AuthLayout>

@@ -1,3 +1,9 @@
+# Capsule Hub v1.1 — Companion & SaaS polish
+
+Core v1.0 baseline is v0.9.9. This private-beta candidate adds Companion and focused authoring UI, account/support/privacy controls and installation pages. See [release and decisions](docs/RELEASE_V11.md), [extension build and beta QA](docs/COMPANION_BETA_V11.md), and [validation](docs/VALIDATION.md). Build with frozen pnpm; from frontend run `pnpm run build:companion` to produce `extension/dist/`. No new environment variables, dependencies or schema migrations. Verify locally before sharing or deploying.
+
+## Historical releases
+
 # Capsule Hub v0.9.9 — Cohesive Document Studio
 
 See [Document Studio refinement and decisions](docs/DOCUMENT_STUDIO_V099.md). Shared responsive resume/letter editor, Sonner notifications, Roboto UI, cleaner document presentation and review-first PDF/DOCX/TXT import. New Sonner and pypdf dependencies require local dependency installation; the Sonner lockfile entry is statically reconciled but not installed here. Backend first, then frontend. No production database or environment changes. See current validation before deployment.

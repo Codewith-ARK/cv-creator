@@ -572,7 +572,7 @@ const SidebarMenuButton = React.forwardRef<
         data-sidebar="menu-button"
         data-size={size}
         data-active={isActive}
-        className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+        className={cn(sidebarMenuButtonVariants({ variant, size }), isMobile && "min-h-12 text-base gap-3 px-3 [&>svg]:size-5", className)}
         {...props}
       />
     )

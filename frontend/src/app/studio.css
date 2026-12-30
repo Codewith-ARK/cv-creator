@@ -1,6 +1,9 @@
 /* Scoped to document editors. Shared shadcn spacing, radius and color tokens unchanged. */
 .studio-root { container-type: inline-size; min-width: 0; }
 .studio-frame { min-width: 0; overflow: clip; }
+.studio-toolbar { background:hsl(var(--card)); }
+.studio-preview { border-radius: 0; }
+.studio-editor { align-content:start; }
 .studio-split { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; }
 .studio-editor,.studio-preview { min-width: 0; }
 .studio-preview { background: hsl(var(--muted)); }
@@ -20,7 +23,7 @@
 .paper-compact .paper-entry { margin-bottom: .7em; }
 .studio-canvas .paper-compact { font-size: clamp(9px, 1.7cqi, 12px); line-height: 1.35; }
 @container (min-width: 800px) {
-  .studio-split { grid-template-columns: minmax(310px, 36%) minmax(0,1fr); }
+  .studio-split { grid-template-columns: minmax(320px, 37%) minmax(0,1fr); }
   .studio-split[data-mobile-view] .studio-preview,.studio-split[data-mobile-view] .studio-editor { display: grid; }
   .studio-split[data-mobile-view] .studio-preview { display: block; min-height: 100%; border-left: 1px solid hsl(var(--border)); }
   .studio-mobile-nav { display: none; }

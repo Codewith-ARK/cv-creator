@@ -108,3 +108,10 @@ v0.9.6 and v0.9.7 are combined into one candidate. See WORKSPACE_DOCUMENTS_V097.
 ## v0.9.9 — Document polish and review-first CV import
 
 Shared resume/letter editor, Sonner, Roboto and lightweight PDF/DOCX/TXT extraction + reviewed freeform import. Full structured parsing, OCR, version history, account portability/deletion, hosted extension and beta readiness remain pending. No physical schema changes. See DOCUMENT_STUDIO_V099.md.
+
+## Current release sequencing
+
+- v1.0: freeze v0.9.9 core baseline; verify exact build and production behavior before release tag.
+- v1.1: Companion, SaaS account/support pages and progressive-disclosure UI candidate. See RELEASE_V11.md.
+- Next: real browser/hosted QA, authorized ATS compatibility and small colleague pilot. No new features until these pass.
+- Later: application tracker, structured document/Vault maturity, optional AI and monetization. Billing/subscriptions explicitly deferred.

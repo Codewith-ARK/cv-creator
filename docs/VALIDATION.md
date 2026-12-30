@@ -1,3 +1,11 @@
+## v1.1 — Companion & SaaS polish candidate
+
+- Baseline: delivered v0.9.9 archive, proposed v1.0 core; reconcile any subsequent local fixes. No production DB, private env, GitHub push, release tag or deployment.
+- Backend: `CAPSULE_ENV=development CAPSULE_AUTH_MODE=legacy python -m unittest discover -s tests -v` from backend; 32 discovered, 31 passed, 1 skipped (phonenumbers unavailable). Python 3.13.5 with locally available dependencies, isolated SQLite and mocked identity; not exact production Python 3.12/pypdf pin. New tests cover owner-scoped export, archived records, erasure, support and deletion request ownership/idempotency. Compileall passed.
+- Extension: `node --test extension/tests/*.test.js`, 5 passed; Chrome/runtime API mocked. `python extension/tests/test_page_action.py`, 3 passed in real Chromium synthetic in-memory DOM fixtures, including safe matching, duplicate/readonly/sensitive/invalid inputs, stale document and undo. Actual loaded extension, consent and Chrome lifecycle NOT tested. No live ATS tests or compatibility claims.
+- Frontend: 57 TS/TSX files (including Vite configurations) syntax/transpilation checks, zero unresolved local imports. JS syntax and JSON/YAML/TOML parse checks passed. Raw native interactive form-control audit outside shared UI components returned no matches. 14 protected baseline files including lockfile, requirements, schema/migrations, env examples and deployment files byte-identical. Full dependency-backed TypeScript check, Vite site build, Companion build and browser visual QA NOT executed: npm registry DNS EAI_AGAIN and pnpm dependencies unavailable. No new dependencies. CI workflow added but not run here. No installable binary packaged.
+- Pending before colleague rollout: full frozen dependency installation and builds, exact pinned Python requirements, live Neon connection/revocation and expiry tests, owner isolation using test accounts, actual Chrome installation and safe field checks, responsive authoring UI/accessibility, support/operator process and legal review. Complete the authorized compatibility matrix before any broad support claims. See RELEASE_V11.md and COMPANION_BETA_V11.md.
+
 ## v0.9.9 — Document Studio refinement candidate
 
 - Baseline: delivered v0.9.8 ZIP, not any subsequent local modifications. No private environment files included.

@@ -7,7 +7,8 @@
     "start": "vite preview",
     "ui:install": "npx --yes shadcn@2.3.0 add --yes button card input textarea badge sidebar select checkbox accordion sheet alert skeleton separator breadcrumb label alert-dialog dropdown-menu tabs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:companion": "tsc --noEmit && vite build --config vite.companion.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.3.6",
@@ -46,6 +47,6 @@
     "vite": "^6.3.0",
     "@vitejs/plugin-react": "^4.4.0"
   },
-  "version": "0.9.9",
+  "version": "1.1.0",
   "packageManager": "pnpm@10.26.0"
 }

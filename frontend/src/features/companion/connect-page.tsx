@@ -1,0 +1,16 @@
+import { useEffect, useState } from 'react';
+import { AuthLayout } from '@/layouts/auth-layout';
+import { Button } from '@/components/ui/button';
+import { authClient, ensureSuccess } from '@/features/auth/neon-client';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+function Connection(){
+  const auth=authClient();const {data,isPending,error,refetch}=auth.useSession();
+  const [status,setStatus]=useState(''),[busy,setBusy]=useState(false),[connected,setConnected]=useState(false);
+  const state=new URLSearchParams(location.search).get('state')||'';
+  useEffect(()=>{function result(e:MessageEvent){if(e.source!==window||e.origin!==location.origin||e.data?.type!=='capsule-companion-result'||e.data.state!==state)return;setBusy(false);setConnected(e.data.ok===true);setStatus(e.data.ok?'Connected. Return to your application tab and reopen Companion.':'Connection failed or expired. Start a new connection from Companion.');}window.addEventListener('message',result);return()=>window.removeEventListener('message',result)},[state]);
+  useEffect(()=>{if(!busy)return;const timer=window.setTimeout(()=>{setBusy(false);setStatus('No response from Companion. Reconnect from the extension.')},12000);return()=>clearTimeout(timer)},[busy]);
+  async function connect(){setBusy(true);setStatus('');try{const result=await auth.getSession();ensureSuccess(result);const token=result.data?.session.token;if(!token||token.split('.').length!==3||result.data?.user.emailVerified===false)throw Error();window.postMessage({type:'capsule-companion-connect',state,token},location.origin)}catch{setBusy(false);setStatus('A verified session is required. Sign in and try again.')}}
+  const valid=/^[a-f0-9-]{36}$/i.test(state);
+  return <AuthLayout><h1 className="auth-title">Connect Companion.</h1><p className="auth-description">Only approve a connection you started from the Capsule Companion extension. This shares a short-lived session token with your browser extension, not with employer sites.</p><div className="grid gap-3">{!valid?<Alert><AlertDescription>Open the extension and choose Connect account to start a connection.</AlertDescription></Alert>:isPending?<p role="status">Checking your account…</p>:error||!data?.user||data.user.emailVerified===false?<><p className="text-sm text-muted-foreground">Sign in to your verified Capsule account in another tab, then refresh this connection.</p><Button asChild><a href="/sign-in" target="_blank" rel="noreferrer">Sign in to Capsule</a></Button><Button variant="outline" onClick={()=>void refetch()}>Refresh session</Button></>:<><p className="text-sm">Connect as <strong>{data.user.email}</strong></p><Button disabled={busy||connected} onClick={()=>void connect()}>{connected?'Connected':busy?'Connecting…':'Approve connection'}</Button></>}{status&&<Alert role="status"><AlertDescription>{status}</AlertDescription></Alert>}<Button variant="ghost" asChild><a href="/app">Open workspace</a></Button></div></AuthLayout>
+}
+export default function ConnectPage(){if(import.meta.env.VITE_AUTH_MODE!=='neon'||!import.meta.env.VITE_NEON_AUTH_URL)return <AuthLayout><h1 className="auth-title">Managed account required</h1><p>Companion connects to the hosted Neon workspace.</p></AuthLayout>;return <Connection/>}

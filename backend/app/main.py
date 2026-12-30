@@ -17,6 +17,7 @@ from .deployment_config import configuration_issues, neon_auth_issues
 from .modules.billing.router import router as billing_router
 from .readiness import router as readiness_router
 from .modules.documents.router import router as documents_router
+from .modules.account.router import router as account_router
 from .modules.documents.import_cv import router as cv_import_router
 from .modules.documents.service import resume_payload, letter_payload, capsule_payload, write_if_current
 from .diagnostics import observe, log_event, safe_error, request_id
@@ -32,7 +33,7 @@ async def lifespan(app):
         from .migrate import migrate
         migrate()
     yield
-app = FastAPI(title='Capsule API', version='0.9.9', lifespan=lifespan)
+app = FastAPI(title='Capsule API', version='1.1.0', lifespan=lifespan)
 origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()]
 issues = configuration_issues(os.environ)
 if auth_mode(engine) == 'neon':
@@ -60,7 +61,7 @@ class Collection(BaseModel):
     block_ids: list[int] = Field(max_length=200)
 Kind = Literal['blocks','capsules','resumes','letters']
 @app.get('/')
-def root(): return {'service':'Capsule API','status':'ok','version':'0.9.9'}
+def root(): return {'service':'Capsule API','status':'ok','version':'1.1.0'}
 @app.get('/health')
 def health(): return {'status':'ok'}
 @app.post('/auth/register', status_code=201)
@@ -101,6 +102,7 @@ app.include_router(billing_router)
 app.include_router(readiness_router)
 app.include_router(documents_router)
 app.include_router(cv_import_router)
+app.include_router(account_router)
 @app.get('/{kind}')
 def items(kind:Kind,uid=Depends(current_user)):
     with Session() as db: return [serialize(r) for r in db.scalars(select(Item).where(Item.kind==kind,Item.user_id==uid).order_by(Item.id))]
