@@ -96,3 +96,7 @@ Treat private career information as sensitive. No credentials in frontend bundle
 ## v0.6.1 implementation status
 
 The full source bundle now incorporates v0.6 foundation files and introduces a backend Free/Pro catalog with no pricing decisions, restrictions or checkout beyond the zero-cost free plan. This does not change the core scope or authorize optional future features. Account mapping and approved JSONB migration remain the next gate. Future features remain ideas, not implementation commitments.
+
+## Current release sequence (v0.9.7)
+
+v0.9.6 and v0.9.7 are combined into one candidate. See WORKSPACE_DOCUMENTS_V097.md for actual scope. Validate v0.9.5 auth and onboarding plus the combined editor release before public beta. Full structured custom fields, durable version history, optimized document list fetching, account deletion, data portability, hosted browser extension and legal/security/QA gates remain pending. Do not introduce schema changes before review.

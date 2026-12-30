@@ -42,3 +42,9 @@
 .paper h3 { font: bold 13px Arial, sans-serif; border-bottom: 1px solid #999; padding-bottom: 4px; margin-bottom: 7px; }
 @media print { body { background: white; } body * { visibility: hidden; } .paper, .paper * { visibility: visible; } .paper { position: absolute; inset: 0; width: 100%; max-width: none; min-height: 0; padding: 0; border: 0; } .no-print { display: none !important; } .paper section { break-inside: avoid; } }
 @page { size: A4; margin: 16mm; }
+/* Document templates are content styling, independent of application theme. */
+.paper-modern { font: 13px/1.55 Arial, sans-serif; }
+.paper-modern h3 { border-bottom: 0; color: #222; text-transform: uppercase; letter-spacing: .04em; }
+.paper-compact { font: 12px/1.4 Arial, sans-serif; }
+.paper-compact section { margin: 10px 0; }
+.paper-compact h3 { padding-bottom: 2px; margin-bottom: 4px; }

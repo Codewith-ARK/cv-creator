@@ -1,9 +1,8 @@
-## Local SDK compatibility check — 30 December 2026
+## v0.9.7 local auth build check — 30 December 2026
 
-- `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` passed with pnpm 10.26.0 and the committed lockfile. Vite built 1,974 modules.
-- The pinned `@neon/auth` 0.9.0 React client declaration omits Email OTP methods although its runtime registers the plugin. The client now checks all four required methods before use. A local SDK instantiation confirmed each is a function; no network request was made. Version 0.10.0 was checked and had the same type gap, so the dependency and lockfile remain unchanged.
-- Isolated backend suite: 25 tests passed after installing the existing runtime dependencies and `httpx` into a local virtual environment. Backend Python compilation passed. Tests used local SQLite and mocked provider calls; no production database or hosted Auth branch was contacted.
-- Live signup, verification, recovery, OAuth, browser session and deployment checks remain unverified. Follow the development branch checklist in `ACCOUNT_EXPERIENCE_V095.md` before deployment.
+- Restored the existing checked `emailOtpClient` helper and its four call sites after they were removed from the working tree. The pinned `@neon/auth` 0.9.0 React client type omits OTP methods that its plugin registers at runtime. No dependency, lockfile or authentication endpoint was changed for this fix.
+- `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` passed with pnpm 10.26.0. The Vite build transformed 1,975 modules.
+- Isolated backend regression suite passed: 26 tests, including the v0.9.7 document tests. The hosted Neon signup, verification, recovery and OAuth flows were not exercised.
 
 ## v0.9.5 — original release candidate validation
 
@@ -103,3 +102,10 @@ Current-checkout evidence below supplements the historical environment results. 
 - Live Vercel deployment, Neon readiness, Google OAuth, refresh/logout, data persistence, browser cookie behavior.
 
 The container could not clone GitHub (DNS unavailable) and has no pnpm installed. No dependency-backed frontend build is claimed. Backend tests used available installed dependencies on Python 3.13, not a new isolated Python 3.12 installation. Tests emitted SQLite ResourceWarnings on 3.13, which did not fail the suite; investigate locally if they persist. No database schema modifications or pushes executed.
+
+## v0.9.7 combined candidate
+
+- `CAPSULE_ENV=development CAPSULE_AUTH_MODE=legacy python -m unittest discover -s tests -v`: 26/26 passed (disposable SQLite, generated DOCX read back with python-docx, snapshot/override/revision/ownership and legacy tests).
+- TypeScript transpileModule: 43 source files, no syntax diagnostics. This is not a full typecheck.
+- Corepack pnpm@10.26.0 retrieval failed: EAI_AGAIN registry.npmjs.org. Dependency-backed build, browser, hosted auth and Neon integration pending.
+- Existing physical schema/migrations unchanged. No production DB or deployment used.

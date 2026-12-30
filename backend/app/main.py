@@ -16,6 +16,8 @@ from .neon_session import router as neon_router
 from .deployment_config import configuration_issues, neon_auth_issues
 from .modules.billing.router import router as billing_router
 from .readiness import router as readiness_router
+from .modules.documents.router import router as documents_router
+from .modules.documents.service import resume_payload, letter_payload, capsule_payload, write_if_current
 from .diagnostics import observe, log_event, safe_error, request_id
 
 @asynccontextmanager
@@ -29,7 +31,7 @@ async def lifespan(app):
         from .migrate import migrate
         migrate()
     yield
-app = FastAPI(title='Capsule API', version='0.9.3', lifespan=lifespan)
+app = FastAPI(title='Capsule API', version='0.9.7', lifespan=lifespan)
 origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()]
 issues = configuration_issues(os.environ)
 if auth_mode(engine) == 'neon':
@@ -55,9 +57,9 @@ class Block(BaseModel):
 class Collection(BaseModel):
     title: str = Field(min_length=1,max_length=200)
     block_ids: list[int] = Field(max_length=200)
-Kind = Literal['blocks','capsules','resumes']
+Kind = Literal['blocks','capsules','resumes','letters']
 @app.get('/')
-def root(): return {'service':'Capsule API','status':'ok','version':'0.9.3'}
+def root(): return {'service':'Capsule API','status':'ok','version':'0.9.7'}
 @app.get('/health')
 def health(): return {'status':'ok'}
 @app.post('/auth/register', status_code=201)
@@ -96,19 +98,31 @@ app.include_router(career_router)
 app.include_router(neon_router)
 app.include_router(billing_router)
 app.include_router(readiness_router)
+app.include_router(documents_router)
 @app.get('/{kind}')
 def items(kind:Kind,uid=Depends(current_user)):
     with Session() as db: return [serialize(r) for r in db.scalars(select(Item).where(Item.kind==kind,Item.user_id==uid).order_by(Item.id))]
 @app.post('/{kind}',status_code=201)
 def create(kind:Kind,data:dict,uid=Depends(current_user)):
     with Session() as db:
-        r=Item(kind=kind,user_id=uid,payload=json.dumps(validate(db,kind,data,uid))); db.add(r); db.commit(); return serialize(r)
+        payload=letter_payload(data) if kind=='letters' else validate(db,kind,data,uid)
+        if kind=='resumes': payload=resume_payload(db,uid,payload,data)
+        elif kind=='capsules': payload=capsule_payload(payload,data)
+        r=Item(kind=kind,user_id=uid,payload=json.dumps(payload,ensure_ascii=False)); db.add(r); db.commit(); return serialize(r)
 @app.put('/{kind}/{id}')
 def update(kind:Kind,id:int,data:dict,uid=Depends(current_user)):
     with Session() as db:
         r=owned(db,kind,id,uid)
         if kind=='blocks' and db.get(LegacyLink,id): raise HTTPException(409,'Edit this record in Career Vault')
-        r.payload=json.dumps(validate(db,kind,data,uid)); db.commit(); return serialize(r)
+        if kind in ('resumes','letters'):
+            old=json.loads(r.payload)
+            payload=resume_payload(db,uid,validate(db,kind,data,uid),data,old) if kind=='resumes' else letter_payload(data,old)
+            write_if_current(db,r,payload)
+        else:
+            payload=validate(db,kind,data,uid)
+            if kind=='capsules': payload=capsule_payload(payload,data,json.loads(r.payload))
+            r.payload=json.dumps(payload,ensure_ascii=False); db.commit()
+        return serialize(r)
 @app.delete('/{kind}/{id}')
 def delete(kind:Kind,id:int,uid=Depends(current_user)):
     with Session() as db:
