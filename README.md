@@ -1,8 +1,16 @@
+# Capsule Hub v0.9.8 — UI polish and contact validation
+
+See [UI polish, decisions and verification](docs/UI_POLISH_V098.md). Shared headline/email/phone/location fields, unified typography and cooler neutral color tokens, shadcn controls, and shorter motion. One new backend dependency (`phonenumbers`); rebuild backend before frontend. No schema or environment changes. Full local frontend and phone-library QA required.
+
+# Capsule Hub v0.9.7 — Career workspace and Document Studio
+
+Combined v0.9.6/v0.9.7 candidate. See [implementation, decisions and verification](docs/WORKSPACE_DOCUMENTS_V097.md). New features: editable résumé snapshots, revision-aware saves, capsule overrides, cover letters, document templates, PDF via browser print and editable DOCX exports. No physical schema or environment changes. The new Python DOCX dependency requires rebuilding the backend.
+
 ## v0.9.5 — Account experience
 
 Managed email/password, OTP verification/recovery, account settings and three-step guided setup are implemented in source. See [account configuration and validation](docs/ACCOUNT_EXPERIENCE_V095.md) before deploying. No new environment variables or database migrations. Full dependency-backed frontend build and live provider tests remain pending.
 
-# Capsule Hub v0.9.4 - product experience candidate
+## Historical v0.9.4 product experience
 
 React/Vite, native shadcn/ui, FastAPI/SQLAlchemy, Neon PostgreSQL and managed Neon Auth. Public marketing website, account entry routes and a workspace overview; no application schema changes. The latest deployment instructions are in [docs/DEPLOYMENT_V093.md](docs/DEPLOYMENT_V093.md); prior release guides are historical. See [v0.9.4 product experience and decisions](docs/PRODUCT_EXPERIENCE_V094.md) for routes, changes and acceptance tests.
 

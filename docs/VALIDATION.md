@@ -1,10 +1,10 @@
-## v0.9.7 local auth build check — 30 December 2026
+## v0.9.8 — UI polish candidate
 
-- Restored the existing checked `emailOtpClient` helper and its four call sites after they were removed from the working tree. The pinned `@neon/auth` 0.9.0 React client type omits OTP methods that its plugin registers at runtime. No dependency, lockfile or authentication endpoint was changed for this fix.
-- `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` passed with pnpm 10.26.0. The Vite build transformed 1,975 modules.
-- Isolated backend regression suite passed: 26 tests, including the v0.9.7 document tests. The hosted Neon signup, verification, recovery and OAuth flows were not exercised.
+- 28 backend tests discovered: 27 passed, 1 skipped (phonenumbers unavailable). No live database contacted. Python compile and 47 TypeScript/TSX transpilation checks passed; full dependency-backed frontend check pending.
+- Raw native control/confirmation audit passed outside components/ui. Lockfile, SQL schema, migration scripts and hosting configs unchanged. No production DDL or deployment.
+- Registry DNS prevents complete frontend builds and phone-library tests. City API and font requests, browser QA and live integration pending. See UI_POLISH_V098.md.
 
-## v0.9.5 — original release candidate validation
+## v0.9.5 — current release candidate
 
 - Baseline: delivered v0.9.4 archive; no later local validation results supplied.
 - Backend unittest suite: 25/25 passed on isolated SQLite with existing installed dependencies, including new profile/experience/education/project/skills/resume onboarding contract test and cross-user rejection. Runtime backend unchanged.

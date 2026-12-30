@@ -1,0 +1,54 @@
+import {useEffect,useRef,useState} from 'react';
+import {ChevronsUpDown,Check,Search} from 'lucide-react';
+import {z} from 'zod';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from '@/components/ui/dialog';
+import {countryCodes} from '@/lib/country-codes';
+
+export const HEADLINE_LIMIT=80;
+export const emailSchema=z.string().trim().email('Enter a valid email address.').max(254);
+export type ContactApi=(path:string,method?:string,data?:unknown)=>Promise<unknown>;
+type Option={value:string;label:string;keywords?:string};
+const names=new Intl.DisplayNames(['en'],{type:'region'});
+const countries:Option[]=countryCodes.map(code=>({value:names.of(code)||code,label:names.of(code)||code,keywords:code})).sort((a,b)=>a.label.localeCompare(b.label));
+const regionCode=(name:string)=>countryCodes.find(code=>names.of(code)?.toLowerCase()===name.trim().toLowerCase()||code.toLowerCase()===name.trim().toLowerCase());
+
+export function HeadlineField({id,value,onChange,disabled}:{id:string;value:string;onChange:(v:string)=>void;disabled?:boolean}){
+  const length=value.length;
+  return <div className="grid gap-1"><Input id={id} value={value} maxLength={HEADLINE_LIMIT} onChange={e=>onChange(e.target.value)} disabled={disabled} aria-describedby={id+'-count'} aria-invalid={length>HEADLINE_LIMIT}/><p id={id+'-count'} className={`text-right text-xs tabular-nums ${length>HEADLINE_LIMIT?'text-destructive':'text-muted-foreground'}`}>{length}/{HEADLINE_LIMIT} characters{length>HEADLINE_LIMIT?' — shorten before saving':''}</p></div>;
+}
+export function ContactEmailField({id,value,onChange,disabled}:{id:string;value:string;onChange:(v:string)=>void;disabled?:boolean}){
+  const [touched,setTouched]=useState(false);const invalid=touched&&!!value.trim()&&!emailSchema.safeParse(value).success;
+  return <div className="grid gap-1"><Input id={id} type="email" autoComplete="email" maxLength={254} value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>setTouched(true)} disabled={disabled} aria-invalid={invalid} aria-describedby={invalid?id+'-error':undefined}/>{invalid&&<p id={id+'-error'} role="alert" className="text-xs text-destructive">Enter a valid email address.</p>}</div>;
+}
+
+// A keyboard-accessible shadcn Dialog with Input and Button composition. No custom listbox behavior.
+function SearchPicker({id,title,value,onChange,options,disabled,remote,allowManual=true,canClear=true}:{id:string;title:string;value:string;onChange:(v:string)=>void;options:Option[];disabled?:boolean;remote?:(query:string,signal:AbortSignal)=>Promise<Option[]>;allowManual?:boolean;canClear?:boolean}){
+  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[results,setResults]=useState<Option[]>([]),[loading,setLoading]=useState(false),[failed,setFailed]=useState(false),[manual,setManual]=useState(false);
+  const request=useRef(remote);request.current=remote;
+  useEffect(()=>{if(!open||!remote||manual)return;const controller=new AbortController();setLoading(true);setFailed(false);const timer=window.setTimeout(()=>{void request.current?.(query.trim(),controller.signal).then(items=>{if(!controller.signal.aborted){setResults(items);setLoading(false)}}).catch(()=>{if(!controller.signal.aborted){setResults([]);setFailed(true);setLoading(false)}})},250);return()=>{window.clearTimeout(timer);controller.abort()}},[open,query,!!remote,manual]);
+  const list=remote?results:options.filter(o=>`${o.label} ${o.keywords||''}`.toLowerCase().includes(query.toLowerCase()));
+  function choose(v:string){onChange(v);setOpen(false)}
+  return <Dialog open={open} onOpenChange={next=>{setOpen(next);if(next){setQuery('');setManual(false);setResults([]);setFailed(false)}}}><DialogTrigger asChild><Button id={id} type="button" variant="outline" className="w-full justify-between font-normal" disabled={disabled}><span className="truncate">{options.find(o=>o.value===value)?.label||value||`Select ${title.toLowerCase()}`}</span><ChevronsUpDown className="shrink-0 text-muted-foreground"/></Button></DialogTrigger><DialogContent><DialogTitle className="font-semibold text-lg">{manual?`Enter ${title.toLowerCase()}`:`Search ${title.toLowerCase()}`}</DialogTitle><DialogDescription className="text-sm text-muted-foreground">{manual?'Enter the name exactly as you want it displayed.':allowManual?'Choose a result, or enter a value manually.':'Choose a country calling code.'}</DialogDescription><div className="relative"><Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input autoFocus aria-label={manual?`Enter ${title}`:`Search ${title}`} value={query} maxLength={100} className="pl-9" onChange={e=>setQuery(e.target.value)} placeholder={manual?'Enter name…':'Type to search…'}/></div>{manual?<Button type="button" disabled={!query.trim()} onClick={()=>choose(query.trim())}>Use this value</Button>:<div className="min-h-32 max-h-64 overflow-y-auto overscroll-contain" aria-busy={loading}>{loading?<p role="status" className="p-2 text-sm text-muted-foreground">Searching…</p>:failed?<p role="status" className="p-2 text-sm text-muted-foreground">Lookup unavailable. Enter your city manually.</p>:list.length?list.map(o=><Button key={o.value} type="button" variant="ghost" className="w-full justify-start font-normal" onClick={()=>choose(o.value)}><span className="flex-1 truncate text-left">{o.label}</span>{value===o.value&&<Check/>}</Button>):<p className="p-2 text-sm text-muted-foreground">No matching results.</p>}</div>}<div className="flex flex-wrap justify-between gap-2">{canClear&&<Button type="button" variant="ghost" onClick={()=>choose('')}>Clear</Button>}{allowManual&&<Button type="button" variant="outline" onClick={()=>{if(manual)setQuery('');setManual(!manual)}}>{manual?'Back to search':'Other / enter manually'}</Button>}</div></DialogContent></Dialog>;
+}
+export function CountryField({id,value,onChange,disabled}:{id:string;value:string;onChange:(v:string)=>void;disabled?:boolean}){return <SearchPicker id={id} title="Country" value={value} onChange={onChange} options={countries} disabled={disabled}/>}
+export function CityField({id,value,country,onChange,disabled}:{id:string;value:string;country:string;onChange:(v:string)=>void;disabled?:boolean}){
+  const code=regionCode(country);
+  const remote=code?async(query:string,signal:AbortSignal)=>{const params=new URLSearchParams({country:code,limit:'30'});if(query)params.set('q',query);const r=await fetch('https://countries.dev/cities?'+params,{signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('City lookup unavailable');const data:unknown=await r.json();if(!Array.isArray(data))throw new Error('City lookup unavailable');const unique=new Map<string,Option>();for(const entry of data){if(typeof entry?.name==='string'&&entry.name.length<=100&&entry.countryCode===code)unique.set(entry.name,{value:entry.name,label:entry.name});}return [...unique.values()]}:undefined;
+  return <div className="grid gap-1"><SearchPicker key={country} id={id} title="City" value={value} onChange={onChange} options={[]} disabled={disabled} remote={remote}/><p className="text-xs text-muted-foreground">{code?<>City suggestions: <a className="underline" href="https://countries.dev" target="_blank" rel="noreferrer">countries.dev</a> / <a className="underline" href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>. Manual entry available.</>:'Select a country for suggestions, or enter your city manually.'}</p></div>;
+}
+
+type PhoneRegion={code:string;dial:string};
+let regionCache:PhoneRegion[]|undefined;
+export function PhoneField({id,value,onChange,api,disabled}:{id:string;value:string;onChange:(v:string)=>void;api:ContactApi;disabled?:boolean}){
+  const [regions,setRegions]=useState<PhoneRegion[]>(regionCache||[]),[chosen,setChosen]=useState(''),[problem,setProblem]=useState(''),[lookupError,setLookupError]=useState(false),[retry,setRetry]=useState(0);const request=useRef(api);request.current=api;const sequence=useRef(0);
+  useEffect(()=>{if(regionCache)return;let active=true;setLookupError(false);void request.current('/api/v1/contact/phone-regions').then(data=>{if(!Array.isArray(data))throw new Error();const rows=data as PhoneRegion[];regionCache=rows;if(active)setRegions(rows)}).catch(()=>{if(active)setLookupError(true)});return()=>{active=false}},[retry]);
+  const inferredDial=regions.filter(r=>value.startsWith(r.dial)).sort((a,b)=>b.dial.length-a.dial.length)[0]?.dial||'';const matching=regions.filter(r=>r.dial===inferredDial);const region=regions.find(r=>r.code===chosen)|| (matching.length===1?matching[0]:undefined);const dial=region?.dial||inferredDial;
+  const national=dial&&value.startsWith(dial)?value.slice(dial.length).trimStart():value;
+  const options=regions.map(r=>({value:r.code,label:`${names.of(r.code)||r.code} (${r.dial})`,keywords:r.dial+' '+r.code})).sort((a,b)=>a.label.localeCompare(b.label));
+  function update(next:string){sequence.current++;setProblem('');onChange(next)}
+  function select(code:string){const next=regions.find(r=>r.code===code);setChosen(national.startsWith('+')?'':code);update(national?(national.startsWith('+')?national:`${next?.dial||''} ${national}`.trim()):'')}
+  async function validate(){if(!value.trim())return;const ticket=++sequence.current;try{const result=await request.current('/api/v1/contact/validate-phone','POST',{phone:value}) as {phone?:string};if(ticket===sequence.current&&result.phone)setProblem('')}catch(e){if(ticket===sequence.current)setProblem(e instanceof Error?e.message:'Unable to validate phone. Try again.')}}
+  return <div className="grid gap-1"><div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"><SearchPicker id={id+'-code'} title="Calling code" value={region?.code||dial} options={options} onChange={select} allowManual={false} canClear={false} disabled={disabled||!regions.length}/><Input id={id} type="tel" autoComplete="tel" value={national} maxLength={dial?64-dial.length-1:64} placeholder={dial?'National number':'+ country code and number'} disabled={disabled} onChange={e=>{const next=e.target.value;if(next.startsWith('+')){setChosen('');update(next)}else update(next.trim()?`${dial} ${next}`.trim():'')}} onBlur={()=>void validate()} aria-invalid={!!problem} aria-describedby={id+'-hint'}/></div><p id={id+'-hint'} className={`text-xs ${problem?'text-destructive':'text-muted-foreground'}`} role={problem?'alert':undefined}>{problem||'Optional. Include your international calling code.'}</p>{lookupError&&<div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Codes unavailable. Enter the complete international number.</p><Button type="button" size="sm" variant="ghost" onClick={()=>setRetry(n=>n+1)}>Retry</Button></div>}</div>;
+}

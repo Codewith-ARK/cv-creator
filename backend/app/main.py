@@ -31,7 +31,7 @@ async def lifespan(app):
         from .migrate import migrate
         migrate()
     yield
-app = FastAPI(title='Capsule API', version='0.9.7', lifespan=lifespan)
+app = FastAPI(title='Capsule API', version='0.9.8', lifespan=lifespan)
 origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if origin.strip()]
 issues = configuration_issues(os.environ)
 if auth_mode(engine) == 'neon':

@@ -96,10 +96,21 @@ class Profile(BaseModel):
     first_name: str = Field(min_length=1,max_length=100)
     last_name: str = Field(min_length=1,max_length=100)
     middle_name: str = ''
-    headline: str = ''
+    headline: str = Field(default='', max_length=80)
+    @field_validator('headline', mode='before')
+    @classmethod
+    def headline_length(cls, value):
+        if isinstance(value, str) and len(value) > 80:
+            raise ValueError('Professional title must be 80 characters or fewer, including spaces.')
+        return value
     summary: str = ''
     email: EmailStr | None = None
-    phone: str = ''
+    phone: str = Field(default='', max_length=64)
+    @field_validator('phone')
+    @classmethod
+    def valid_phone(cls, value):
+        from .contact import normalize_phone
+        return normalize_phone(value)
     country: str = ''
     region: str = ''
     city: str = ''

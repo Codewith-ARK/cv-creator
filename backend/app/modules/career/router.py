@@ -8,6 +8,8 @@ from ...models import Session, Item
 from ...auth import current_user
 from .models import Entry, DETAILS, CareerProfile, ProfileLink, SkillGroup, SkillRecord, EntrySkill, LegacyLink
 from .schemas import TYPES, Profile, Link, Group, Skill
+from .contact import normalize_phone, phone_regions
+from pydantic import BaseModel, Field
 
 router=APIRouter(prefix='/api/v1',tags=['Career Vault'])
 from .service import parse, row_dict, owned, sync, commit, text, render, entry_data, entries_data, save_entry
@@ -69,6 +71,20 @@ def archive(resource:str,id:int,uid=Depends(current_user)):
 def profile_sync(db,p,legacy_id=None):
     d=row_dict(p);name=' '.join(filter(None,[p.first_name,p.middle_name,p.last_name]));links=list(db.scalars(select(ProfileLink).where(ProfileLink.user_id==p.user_id)))
     sync(db,p.user_id,'profile',p.user_id,name,text('Name: '+name,'First name: '+p.first_name,'Last name: '+p.last_name,p.headline,('Email: '+p.email) if p.email else '',('Phone: '+p.phone) if p.phone else '',('Location: '+', '.join(filter(None,[p.city,p.region,p.country]))) if p.city or p.country else '',('Website: '+p.website) if p.website else '',*[l.label+': '+l.url for l in links],p.summary),legacy_id)
+class PhoneInput(BaseModel):
+    phone: str = Field(max_length=64)
+
+@router.get('/contact/phone-regions')
+def get_phone_regions(uid=Depends(current_user)):
+    return phone_regions()
+
+@router.post('/contact/validate-phone')
+def validate_phone(data:PhoneInput,uid=Depends(current_user)):
+    try:
+        return {'phone': normalize_phone(data.phone)}
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
 @router.get('/profile')
 def get_profile(uid=Depends(current_user)):
     with Session() as db:

@@ -1,3 +1,7 @@
+## v0.9.8 — UI polish
+
+Source candidate: profile validation and country/city/phone search, shared shadcn controls, fonts, semantic colors, motion and layout stability. Local QA gate remains before v1.0. See UI_POLISH_V098.md.
+
 ## v0.9.5 status
 
 Account lifecycle and three-step onboarding source candidate delivered; pending full SDK-backed typecheck/build and live provider/browser checks. See [account experience](ACCOUNT_EXPERIENCE_V095.md). Next: v0.9.6 Career Vault and workspace refinement after verification. Document Studio persistence remains a separately reviewed milestone.
