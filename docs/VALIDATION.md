@@ -1,4 +1,11 @@
-## v0.9.5 — current release candidate
+## Local SDK compatibility check — 30 December 2026
+
+- `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` passed with pnpm 10.26.0 and the committed lockfile. Vite built 1,974 modules.
+- The pinned `@neon/auth` 0.9.0 React client declaration omits Email OTP methods although its runtime registers the plugin. The client now checks all four required methods before use. A local SDK instantiation confirmed each is a function; no network request was made. Version 0.10.0 was checked and had the same type gap, so the dependency and lockfile remain unchanged.
+- Isolated backend suite: 25 tests passed after installing the existing runtime dependencies and `httpx` into a local virtual environment. Backend Python compilation passed. Tests used local SQLite and mocked provider calls; no production database or hosted Auth branch was contacted.
+- Live signup, verification, recovery, OAuth, browser session and deployment checks remain unverified. Follow the development branch checklist in `ACCOUNT_EXPERIENCE_V095.md` before deployment.
+
+## v0.9.5 — original release candidate validation
 
 - Baseline: delivered v0.9.4 archive; no later local validation results supplied.
 - Backend unittest suite: 25/25 passed on isolated SQLite with existing installed dependencies, including new profile/experience/education/project/skills/resume onboarding contract test and cross-user rejection. Runtime backend unchanged.
