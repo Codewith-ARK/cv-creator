@@ -40,6 +40,33 @@ def originals(uid=Depends(current_user)):
 def archived(uid=Depends(current_user)):
     with Session() as db:return entries_data(db, db.scalars(select(Entry).where(Entry.user_id==uid,Entry.archived_at.is_not(None)).order_by(Entry.id)))
 
+@router.get('/career/library')
+def library(uid=Depends(current_user)):
+    """One owner-scoped Vault read; existing mutation routes remain authoritative."""
+    with Session() as db:
+        entries = entries_data(db, db.scalars(select(Entry).where(Entry.user_id==uid).order_by(Entry.id)))
+        records = {resource: [] for resource in TYPES}
+        records['archived'] = []
+        for entry in entries:
+            records['archived' if entry['archived_at'] is not None else entry['type']].append(entry)
+        profile = db.get(CareerProfile, uid)
+        records['links'] = [row_dict(row) for row in db.scalars(select(ProfileLink).where(ProfileLink.user_id==uid).order_by(ProfileLink.id))]
+        records['skill-groups'] = [row_dict(row) for row in db.scalars(select(SkillGroup).where(SkillGroup.user_id==uid).order_by(SkillGroup.id))]
+        records['skills'] = [row_dict(row) for row in db.scalars(select(SkillRecord).join(SkillGroup).where(SkillGroup.user_id==uid).order_by(SkillRecord.id))]
+        freeform = [{'id': row.id, **json.loads(row.payload)} for row in db.scalars(select(Item).where(Item.user_id==uid,Item.kind=='blocks',~Item.id.in_(select(LegacyLink.block_id))).order_by(Item.id))]
+        records['legacy'] = [row for row in freeform if row.get('category') != 'Answers']
+        records['answers'] = [row for row in freeform if row.get('category') == 'Answers']
+        links = list(db.scalars(select(LegacyLink).where(LegacyLink.user_id==uid).order_by(LegacyLink.block_id)))
+        records['converted-originals'] = [{'id': row.block_id, **json.loads(row.original_payload)} for row in links if row.original_payload is not None]
+        block_ids = {(row.resource,row.resource_id):row.block_id for row in links}
+        for resource in [*TYPES,'skill-groups']:
+            for row in records[resource]:
+                row['block_id'] = block_ids.get((resource,row['id']))
+        profile_data = row_dict(profile) if profile else None
+        if profile_data is not None:
+            profile_data['block_id'] = block_ids.get(('profile',uid))
+        return {'profile': profile_data, 'records': records}
+
 @router.get('/career/{resource}')
 def list_entries(resource:str,uid=Depends(current_user)):
     if resource not in TYPES:raise HTTPException(404)

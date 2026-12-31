@@ -1,3 +1,12 @@
+# v1.2 product direction (supersedes earlier sequencing)
+
+- v1.2: unified Career Vault, cached category counts, compact record rows, preview drawer and selection-to-capsule/résumé. This bundle.
+- Next: validate Companion on permitted real application forms and confirm live hosted sign-in.
+- Proposed next product milestone: dedicated CV assembly workflow and experience-letter draft authoring, after reviewing the experience-letter data/authority contract.
+- Later: granular reusable achievements, explicit source updates, document history, better structured CV import, application tracker. No billing work yet.
+
+Details: [ATOMIC_VAULT_V12.md](ATOMIC_VAULT_V12.md).
+
 ## v0.9.8 — UI polish
 
 Source candidate: profile validation and country/city/phone search, shared shadcn controls, fonts, semantic colors, motion and layout stability. Local QA gate remains before v1.0. See UI_POLISH_V098.md.

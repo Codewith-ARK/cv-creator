@@ -1,3 +1,7 @@
+# Capsule Hub v1.2 — Atomic Vault refinement
+
+Current release candidate: see [Atomic Vault & product direction](docs/ATOMIC_VAULT_V12.md) and [validation](docs/VALIDATION.md). Deploy the backend before the frontend because this revision adds the read-only `/api/v1/career/library` endpoint. Preserve local environment files and databases. No new dependencies or migrations. The prior Companion remains unchanged and needs live beta testing.
+
 # Capsule Hub v1.1 — Companion & SaaS polish
 
 Core v1.0 baseline is v0.9.9. This private-beta candidate adds Companion and focused authoring UI, account/support/privacy controls and installation pages. See [release and decisions](docs/RELEASE_V11.md), [extension build and beta QA](docs/COMPANION_BETA_V11.md), and [validation](docs/VALIDATION.md). Build with frozen pnpm; from frontend run `pnpm run build:companion` to produce `extension/dist/`. No new environment variables, dependencies or schema migrations. Verify locally before sharing or deploying.

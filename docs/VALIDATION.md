@@ -1,10 +1,3 @@
-## v1.1 Vercel build fix
-
-- The account erasure dialog now uses the shared `DialogHeader`. Email verification and recovery use the existing `@neon/auth` 0.9.0 client request method for OTP endpoints omitted from its React client types.
-- Node 22.24.0 and pnpm 10.26.0 passed `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run build` and `pnpm run build:companion`. The lockfile was unchanged. The builds emitted non-blocking Tailwind utility and Rollup dependency annotation warnings.
-- All 32 backend regression tests passed on Python 3.12.16 with the repository requirements and isolated SQLite. All five Companion logic tests passed. Mocked Neon transport checks confirmed the four OTP POST paths, request bodies, credential mode and provider error response.
-- A Vercel redeployment, live Neon email delivery and recovery, and browser interaction checks remain unverified.
-
 ## v1.1 — Companion & SaaS polish candidate
 
 - Baseline: delivered v0.9.9 archive, proposed v1.0 core; reconcile any subsequent local fixes. No production DB, private env, GitHub push, release tag or deployment.
@@ -132,3 +125,12 @@ The container could not clone GitHub (DNS unavailable) and has no pnpm installed
 - TypeScript transpileModule: 43 source files, no syntax diagnostics. This is not a full typecheck.
 - Corepack pnpm@10.26.0 retrieval failed: EAI_AGAIN registry.npmjs.org. Dependency-backed build, browser, hosted auth and Neon integration pending.
 - Existing physical schema/migrations unchanged. No production DB or deployment used.
+
+## v1.2 — 2026-12-31
+
+- Based on v1.1 delivered archive, not a later local checkout.
+- `python -m unittest discover -s tests -v`: 33 tests run, 32 passed, 1 skipped (phonenumbers unavailable). Includes new grouped-library authorization, active/archived partition, legacy/answers separation, conversion originals, generated block mapping, and résumé assembly test. Temporary local SQLite, not production.
+- `node --test tests/vault-library.test.cjs` (using available global TypeScript): 3 passed, covering counts, search and selection mapping.
+- Strict standalone `tsc --strict --target ES2020 --module commonjs --skipLibCheck --noEmit src/features/career/library-model.ts src/features/career/fields.ts`: passed after correcting a typed empty-array assertion. Full source transpilation syntax check: 57 TS/TSX files passed. Not a full project typecheck.
+- npm ping with retries disabled: EAI_AGAIN DNS error. Frozen dependency install, full typecheck/Vite and Companion builds, browser rendering, cache/network timing and live Neon remain unverified. No external ATS tests or production deploys.
+- No new dependencies, lockfile edits, migration/schema changes or extension changes. Version metadata bumped to 1.2.0 for API/web; extension stays at 1.1.0. See ATOMIC_VAULT_V12.md for scope/limitations.
