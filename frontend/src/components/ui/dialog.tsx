@@ -9,4 +9,6 @@ const DialogContent=React.forwardRef<React.ElementRef<typeof DialogPrimitive.Con
 DialogContent.displayName=DialogPrimitive.Content.displayName;
 const DialogTitle=DialogPrimitive.Title;
 const DialogDescription=DialogPrimitive.Description;
-export {Dialog,DialogTrigger,DialogClose,DialogContent,DialogTitle,DialogDescription};
+const DialogHeader=({className,...props}:React.HTMLAttributes<HTMLDivElement>)=><div className={cn('flex flex-col space-y-1.5 text-center sm:text-left',className)} {...props}/>;
+const DialogFooter=({className,...props}:React.HTMLAttributes<HTMLDivElement>)=><div className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2',className)} {...props}/>;
+export {Dialog,DialogTrigger,DialogClose,DialogContent,DialogHeader,DialogFooter,DialogTitle,DialogDescription};
